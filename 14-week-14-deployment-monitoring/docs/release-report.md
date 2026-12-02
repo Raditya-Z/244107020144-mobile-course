@@ -12,8 +12,8 @@ terverifikasi ditandai jelas.
 | Versi | `1.2.0` | `pubspec.yaml` baris `version: 1.2.0+3` |
 | Build number | `3` | dinaikkan dari `1.1.0+2` (rilis Minggu 13, tag `v1.1.0`) |
 | `applicationId` | `com.example.campus_notify` | `android/app/build.gradle.kts` |
-| AAB | `build/app/outputs/bundle/release/app-release.aab` — 55.543.519 byte (53.0 MB) | `flutter build appbundle --release` |
-| SHA-256 AAB | `b465069ecbb4a6e28323547b286c2977d804f5e2d15a17a2fc1fbcf907d233a4` | `sha256sum` |
+| AAB | `build/app/outputs/bundle/release/app-release.aab` — 55.543.524 byte (53.0 MB), dibuat 2026-12-03 01:11 | `flutter build appbundle --release` |
+| SHA-256 AAB | `f17a04e37d599201cf59262fe5f72dff59e17233b9f459e6af44b159e42f0406` | `sha256sum` |
 | APK arm64 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` — 20.052.222 byte (19.1 MB) | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
 | SHA-256 APK | `4738b4be71abf418ce569c9910fae84bd66798cb53cddc9848ffc0584ccec22c` | `sha256sum` |
 | Build tools | Flutter 3.47.6 / Dart 3.13.5, AGP 9.1.1, Gradle 9.3.1, Crashlytics plugin 3.0.8 | `flutter --version`, `android/*.gradle.kts` |
@@ -45,7 +45,8 @@ Batasan:
 - Build kandidat ditandatangani debug key; belum layak untuk track Play Store.
 - Distribusi baru sampai satu perangkat uji; Play Console dan Firebase App
   Distribution belum dipakai.
-- Verifikasi dashboard Crashlytics/Analytics menunggu akses akun (bagian 8).
+- Laporan event Analytics pada dashboard belum diambil tangkapan layarnya
+  (bagian 5 dan 8).
 
 ## 2. Pemeriksaan mutu pada kandidat
 
@@ -60,6 +61,12 @@ Perintah dijalankan di folder ini, urutan sama dengan pipeline:
 | `flutter build appbundle --release` | lulus, AAB 53.0 MB |
 | `flutter build apk --release --split-per-abi --target-platform android-arm64` | lulus, versionCode 2003 |
 | `flutter build apk --release` tanpa `google-services.json` | lulus (plugin Firebase diterapkan bersyarat) |
+| `flutter build appbundle --release` tanpa `google-services.json` (parity CI) | lulus — `Running Gradle task 'bundleRelease'... 60.9s`, AAB 53.0 MB |
+
+Build AAB tidak byte-reproducible. Setelah pemeriksaan parity, AAB dibangun ulang
+dengan `google-services.json` supaya artefak di disk kembali menjadi kandidat
+Firebase (01:11, SHA-256 pada bagian 1). APK `--split-per-abi` yang diinstal di
+perangkat tidak dibangun ulang, jadi checksum-nya tetap dari build 00:29.
 
 ## 3. Bukti distribusi
 

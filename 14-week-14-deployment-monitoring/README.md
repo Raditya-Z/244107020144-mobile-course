@@ -12,9 +12,9 @@ Crashlytics dan Analytics dikonfigurasi, dan sinyal rilis dicatat di
 | --- | --- |
 | Versi aplikasi | `1.2.0` (`pubspec.yaml`: `version: 1.2.0+3`) |
 | Build number | `3` (dinaikkan dari `1.1.0+2` pada rilis Minggu 13) |
-| AAB | `build/app/outputs/bundle/release/app-release.aab` — 53.0 MB (55.543.519 byte) |
+| AAB | `build/app/outputs/bundle/release/app-release.aab` — 53.0 MB (55.543.524 byte), build 2026-12-03 01:11 |
 | APK uji | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` — 19.1 MB (20.052.222 byte) |
-| SHA-256 AAB | `b465069ecbb4a6e28323547b286c2977d804f5e2d15a17a2fc1fbcf907d233a4` |
+| SHA-256 AAB | `f17a04e37d599201cf59262fe5f72dff59e17233b9f459e6af44b159e42f0406` |
 | SHA-256 APK | `4738b4be71abf418ce569c9910fae84bd66798cb53cddc9848ffc0584ccec22c` |
 | Perangkat uji | OPPO CPH2473, Android 14 (SDK 34) |
 
@@ -58,6 +58,7 @@ Hasil pemeriksaan lokal:
 | `flutter build appbundle --release` | AAB 53.0 MB |
 | `flutter build apk --release --split-per-abi --target-platform android-arm64` | APK 19.1 MB |
 | `flutter build apk --release` tanpa `google-services.json` | lulus (dibuktikan dengan memindahkan file konfigurasi sementara) |
+| `flutter build appbundle --release` tanpa `google-services.json` | lulus — `bundleRelease` 60,9 s, AAB 53.0 MB (parity dengan runner CI) |
 
 Signing release dibaca dari environment (`BETA_KEYSTORE_PATH`,
 `BETA_KEYSTORE_PASSWORD`, `BETA_KEY_ALIAS`, `BETA_KEY_PASSWORD`) pada
