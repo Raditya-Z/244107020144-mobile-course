@@ -127,11 +127,15 @@ panjang jawaban, bukan teks pengguna.
   Bukti nama event `beta_*` di laporan Analytics **belum** diperoleh:
   `screenshots/11-analytics-events.png` hanya menampilkan judul laporan GA4
   dengan grafik kosong (tabel event tidak dirender pada viewport Browser
-  bawaan), laporan GA4 standar masih kosong (custom event dapat tertahan ±24
-  jam), dan Realtime menampilkan 0 active users karena event sudah berumur
-  lebih dari 30 menit. Jalur berikutnya adalah DebugView (`12-analytics-
-  debugview.png`) dengan perangkat uji terhubung. Status ini tidak ditulis
-  sebagai bukti yang sudah ada.
+  bawaan) dan Realtime overview tetap "No data available" walau dibuka ±2
+  menit setelah event dikirim. Penyebabnya sudah dipastikan dan bukan kode
+  aplikasi: stream Android GA4 (`16047982514`) berstatus "No data received in
+  past 48 hours" karena unggah Analytics dari Play Services di jaringan
+  perangkat uji selalu `net::ERR_CONNECTION_REFUSED`, padahal host yang sama
+  terbuka dari Chrome di HP yang sama (`docs/telemetry-logcat-evidence.md` §6).
+  Langkah berikutnya adalah mengulang pengiriman di jaringan lain, bukan
+  membuat screenshot pengganti. Status ini tidak ditulis sebagai bukti yang
+  sudah ada.
 - Data agregat (crash-free sessions, jumlah terdampak, versi) dipakai sebagai
   sinyal, bukan bukti tunggal; setiap temuan dicocokkan dengan stack trace dan
   langkah reproduksi sebelum kesimpulan ditulis.

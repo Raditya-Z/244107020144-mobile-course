@@ -81,23 +81,37 @@ Tangkapan layar dashboard Crashlytics sudah diambil dan tersimpan:
 | `screenshots/10-crashlytics-nonfatal-detail.png` | Detail issue non-fatal: waktu `Dec 3, 2026, 12:43:35 AM` dan stack trace `beta_diagnostics_page.dart:41` |
 | `screenshots/11-analytics-events.png` | Halaman Analytics → Events (laporan GA4 "Events: Event name", rentang Last 28 days Nov 5 – Dec 2, 2026). Yang terlihat hanya judul laporan dan grafik kosong — tabel nama event tidak dirender, jadi berkas ini adalah bukti percobaan, **bukan** bukti event `beta_*` |
 
-Status verifikasi event Analytics (dicatat apa adanya, belum terverifikasi):
+Status verifikasi event Analytics (dicatat apa adanya, **belum terverifikasi**):
 
 | Percobaan | Hasil |
 | --- | --- |
 | Halaman Analytics → Events di Firebase console | laporan GA4 dimuat dalam iframe `analytics.google.com`; pada viewport Browser bawaan (696×473) iframe hanya 640×341 dan tabel event tidak dirender |
 | Laporan GA4 "Events: Event name" (Last 28 days) | halaman terbuka tetapi area report kosong; laporan standar GA4 untuk custom event memang bisa tertahan hingga ±24 jam setelah event pertama |
-| Laporan GA4 "Realtime overview" | ter-render, menunjukkan **Active users in last 30 minutes = 0** — wajar, event beta dikirim 00:31–00:48 dan diperiksa ±01:30, sudah keluar jendela 30 menit |
-| Firebase **DebugView** | belum dijalankan; butuh perangkat uji terhubung (saat pemeriksaan terakhir `adb devices` kosong) |
-Yang sudah terbukti untuk Analytics tetap: SDK aktif pada build release (logcat
+| Laporan GA4 "Realtime overview" | ter-render, menunjukkan **Active users in last 30 minutes = 0** dan "No data available" pada tabel Event count by Event name, diperiksa 04:33 WIB yaitu ±2 menit setelah event dikirim |
+| GA4 `Admin → Data streams` | stream Android `com.example.campus_notify` **ada** (ID stream `16047982514`) dengan keterangan **"No data received in past 48 hours."** — property `campus-notify-561a2`, akun `410706361` |
+| Firebase **DebugView** | tidak dipakai; DebugView hanya menampilkan mode debug, sedangkan yang ingin dibuktikan adalah event dari build rilis. Prop `debug.firebase.analytics.app` sudah dikosongkan (`adb shell getprop` = kosong) |
+| Logcat `FA`/`FA-SVC` (Verbose) | event `beta_app_opened` dan `beta_telemetry_verified` tercatat dibuat SDK, tetapi unggahnya `net::ERR_CONNECTION_REFUSED` (lihat `telemetry-logcat-evidence.md` bagian 6) |
+
+Akar masalahnya bukan kode aplikasi. SDK aktif, `logEvent` terpanggil, dan
+parameter sudah disanitasi; yang putus adalah pengiriman batch dari Play Services
+di jaringan perangkat uji. Bukti pembanding: dari Chrome di HP yang sama,
+`https://firebasemeasurement-pa.googleapis.com/` menjawab normal (halaman 404
+Google), jadi host-nya terjangkau — hanya jalur unggah `Cronet` Play Services
+yang ditolak. Karena itu **tidak ada satu pun screenshot dashboard Analytics
+yang boleh diklaim sebagai bukti event `beta_*`**, dan berkas
+`screenshots/11-analytics-events.png` tetap berstatus bukti percobaan.
+
+Yang tetap terbukti untuk Analytics: SDK aktif pada build release (logcat
 `FA: App measurement initialized`), event dikirim dengan parameter bersih
 (`sanitizeEventParameters()` + test), dan halaman Diagnostik Beta menampilkan
 konfirmasi pengiriman. Yang belum: nama event `beta_*` terlihat di laporan
 dashboard.
 
-Rencana pengisian bukti Analytics: sambungkan perangkat uji → `adb shell setprop
-debug.firebase.analytics.app com.example.campus_notify` → buka aplikasi dan picu
-event `beta_telemetry_verified` → potret DebugView sebagai
-`screenshots/12-analytics-debugview.png`. Berkas itu belum ada, jadi tampilan
-nama event di dashboard belum diklaim terverifikasi.
+Rencana pengisian bukti Analytics setelah penyebab jaringan beres: pindahkan
+perangkat uji ke jaringan lain (mis. data seluler, bukan Wi-Fi `Dheracya`) →
+buka aplikasi dan picu **Kirim event Analytics uji** → pastikan logcat
+`FA-SVC` tidak lagi menampilkan `Network upload failed` → potret
+GA4 **Realtime overview** pada tabel *Event count by Event name* sebagai
+`screenshots/12-analytics-realtime-events.png`. Berkas itu belum ada, jadi
+tampilan nama event di dashboard belum diklaim terverifikasi.
 

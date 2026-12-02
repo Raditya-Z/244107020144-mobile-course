@@ -68,7 +68,35 @@ Dikirim lewat tombol **Crash fatal (perangkat uji saja)** (`crashlytics.crash()`
 Parameter setiap event dilewatkan `sanitizeEventParameters()` lebih dulu, jadi
 judul catatan dan isi percakapan AI tidak ikut terkirim.
 
-## 6. Yang belum dibuktikan dari file ini
+## 6. Unggah Analytics gagal di jalur jaringan Play Services
+
+Pemeriksaan ulang pada 3 Desember 2026 pukul 04:31–04:37 WIB, setelah properti
+GA4 dibuka (`Admin → Data streams`). Prop `debug.firebase.analytics.app` sudah
+dikosongkan supaya event masuk data produksi, bukan DebugView.
+
+```
+04:36:54.983 V FA-SVC: Logging event: origin=app,name=beta_app_opened,
+             params=Bundle[{ga_event_origin(_o)=app, ga_screen_class(_sc)=MainActivity, ...}]
+04:36:54.693 V FA-SVC: dsid successfully retrieved, isEmpty: com.example.campus_notify, true
+04:37:06.995 V FA-SVC: Logging event: origin=app,name=beta_telemetry_verified,
+             params=Bundle[{screen_name=diagnostics, ga_event_origin(_o)=app, ...}]
+04:37:07.511 D FA-SVC: Uploading events. Elapsed time since last upload attempt (ms): 505
+04:37:07.533 W FA-SVC: Network upload failed. Will retry later. code, error: 0,
+             klse: Exception in CronetUrlRequest: net::ERR_CONNECTION_REFUSED,
+             ErrorCode=7, InternalErrorCode=-102, Retryable=false
+```
+
+Event benar-benar dibuat oleh SDK, tetapi batch unggahnya ditolak koneksi sebelum
+sampai ke Google. Percobaan yang sudah dilakukan: menghapus prop debug,
+`force-stop` aplikasi, `force-stop com.google.android.gms` agar resolusi DNS
+dimulai ulang, dan menunggu 45 detik — hasilnya sama pada tiga percobaan.
+
+Pembandingnya, host unggah yang sama diuji dari browser Chrome di perangkat yang
+sama (`https://firebasemeasurement-pa.googleapis.com/`) dan menjawab normal dengan
+halaman `404. That's an error.` — jadi TCP/TLS ke host itu tersedia; yang gagal
+khusus jalur unggah `Cronet` milik Play Services di jaringan `Dheracya`.
+
+## 7. Yang belum dibuktikan dari file ini
 
 Status `200` dari endpoint Crashlytics membuktikan laporan diterima layanan,
 tetapi bukan tampilan dashboard. Tangkapan layar dashboard (Crashlytics issue,
