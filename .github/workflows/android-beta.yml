@@ -1,0 +1,76 @@
+name: Android Beta Release
+
+# Kandidat rilis beta dibuat dari satu commit yang tercatat. Workflow ini
+# dijalankan manual (workflow_dispatch) supaya build percobaan tidak mengisi
+# artefak pipeline. Upload ke Firebase App Distribution hanya berjalan bila
+# token distribusi diisi sebagai repository secret; tanpa secret itu langkah
+# distribusi dilewati dan AAB diambil dari artefak.
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: Catatan rilis untuk tester
+        required: false
+        default: Kandidat beta internal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  beta-candidate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 14-week-14-deployment-monitoring
+    env:
+      FIREBASE_CI_TOKEN: ${{ secrets.FIREBASE_APP_DISTRIBUTION_TOKEN }}
+      FIREBASE_APP_ID: ${{ vars.FIREBASE_ANDROID_APP_ID }}
+      BETA_TESTER_GROUP: ${{ vars.FIREBASE_BETA_GROUP }}
+      # Signing beta dibaca build.gradle.kts dari environment. Nilai ini diisi
+      # dari secret/variable repository; keystore tidak pernah ada di git.
+      BETA_KEYSTORE_PATH: ${{ vars.BETA_KEYSTORE_PATH }}
+      BETA_KEYSTORE_PASSWORD: ${{ secrets.BETA_KEYSTORE_PASSWORD }}
+      BETA_KEY_ALIAS: ${{ vars.BETA_KEY_ALIAS }}
+      BETA_KEY_PASSWORD: ${{ secrets.BETA_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Commit kandidat
+        run: |
+          echo "commit=$GITHUB_SHA"
+          echo "branch=${GITHUB_REF_NAME}"
+          grep '^version:' pubspec.yaml
+
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+      - name: Build AAB rilis
+        run: flutter build appbundle --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-aab
+          path: 14-week-14-deployment-monitoring/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Distribusikan lewat Firebase App Distribution
+        if: ${{ env.FIREBASE_CI_TOKEN != '' }}
+        run: |
+          npm install --global firebase-tools
+          firebase appdistribution:distribute \
+            build/app/outputs/bundle/release/app-release.aab \
+            --token "$FIREBASE_CI_TOKEN" \
+            --app "$FIREBASE_APP_ID" \
+            --groups "$BETA_TESTER_GROUP" \
+            --release-notes "${{ inputs.release_notes }}"

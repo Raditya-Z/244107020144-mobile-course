@@ -1,0 +1,212 @@
+# Laporan Rilis Beta — campus_notify 1.2.0 (build 3)
+
+Disusun untuk Tugas Minggu 14 (Deployment dan Monitoring). Semua angka, tanggal,
+dan kutipan di file ini berasal dari perintah yang benar-benar dijalankan pada
+3 Desember 2026. Tidak ada angka dashboard yang dikarang; bagian yang belum
+terverifikasi ditandai jelas.
+
+## 1. Kandidat rilis
+
+| Item | Nilai | Cara memperoleh |
+| --- | --- | --- |
+| Versi | `1.2.0` | `pubspec.yaml` baris `version: 1.2.0+3` |
+| Build number | `3` | dinaikkan dari `1.1.0+2` (rilis Minggu 13, tag `v1.1.0`) |
+| `applicationId` | `com.example.campus_notify` | `android/app/build.gradle.kts` |
+| AAB | `build/app/outputs/bundle/release/app-release.aab` — 55.543.519 byte (53.0 MB) | `flutter build appbundle --release` |
+| SHA-256 AAB | `b465069ecbb4a6e28323547b286c2977d804f5e2d15a17a2fc1fbcf907d233a4` | `sha256sum` |
+| APK arm64 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` — 20.052.222 byte (19.1 MB) | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
+| SHA-256 APK | `4738b4be71abf418ce569c9910fae84bd66798cb53cddc9848ffc0584ccec22c` | `sha256sum` |
+| Build tools | Flutter 3.47.6 / Dart 3.13.5, AGP 9.1.1, Gradle 9.3.1, Crashlytics plugin 3.0.8 | `flutter --version`, `android/*.gradle.kts` |
+| Commit kandidat | `073dd54` + perubahan working tree folder ini; SHA final tercatat pada commit `feat(week14)` dan PR ke `develop` | `git log -1` |
+| Pipeline | `.github/workflows/flutter-ci.yml` (diarahkan ke `14-week-14-deployment-monitoring`) dan `.github/workflows/android-beta.yml` (`workflow_dispatch`) | file workflow di root repository |
+
+Build memakai debug key karena `BETA_KEYSTORE_PATH` dan tiga variabel signing
+lainnya tidak diisi di mesin lokal maupun runner. Artefak tetap bisa diinstal di
+perangkat uji; konsekuensinya dicatat pada bagian temuan.
+
+### Catatan rilis 1.2.0+3
+
+Perubahan:
+
+- Crashlytics + Analytics dipasang pada build release; handler error dipasang
+  setelah `Firebase.initializeApp()` dan hanya aktif di luar mode debug.
+- Katalog event beta (`beta_app_opened`, `beta_note_saved`,
+  `beta_ai_answer_received`, `beta_telemetry_verified`) dengan sanitizer
+  parameter; judul catatan dan isi percakapan AI tidak dikirim.
+- Halaman **Diagnostik Beta** (`/diagnostik-beta`) menampilkan versi/build/mode
+  build/status telemetry dan menyediakan aksi verifikasi.
+- Signing release opsional dari environment; plugin Firebase diterapkan
+  bersyarat supaya CI tanpa `google-services.json` tetap lulus.
+- `com.google.firebase.crashlytics` dinaikkan ke 3.0.8 (2.9.9 tidak cocok dengan
+  Gradle 9.3.1).
+
+Batasan:
+
+- Build kandidat ditandatangani debug key; belum layak untuk track Play Store.
+- Distribusi baru sampai satu perangkat uji; Play Console dan Firebase App
+  Distribution belum dipakai.
+- Verifikasi dashboard Crashlytics/Analytics menunggu akses akun (bagian 8).
+
+## 2. Pemeriksaan mutu pada kandidat
+
+Perintah dijalankan di folder ini, urutan sama dengan pipeline:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `flutter pub get` | lulus |
+| `dart format --output=none --set-exit-if-changed .` | lulus |
+| `flutter analyze --fatal-infos` | 0 issue |
+| `flutter test --coverage` | 67 test lulus, cakupan baris 79,5 % (662/833 baris lcov) |
+| `flutter build appbundle --release` | lulus, AAB 53.0 MB |
+| `flutter build apk --release --split-per-abi --target-platform android-arm64` | lulus, versionCode 2003 |
+| `flutter build apk --release` tanpa `google-services.json` | lulus (plugin Firebase diterapkan bersyarat) |
+
+## 3. Bukti distribusi
+
+Yang **benar-benar dilakukan**:
+
+1. AAB dan APK release dibangun dari source di atas, lalu checksum-nya dicatat
+   (tabel bagian 1).
+2. APK arm64 dipasang ke perangkat uji dengan `adb install -r
+   build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`.
+3. `adb shell dumpsys package com.example.campus_notify` mengonfirmasi hasil
+   pemasangan:
+
+   ```text
+   versionCode=2003 minSdk=24 targetSdk=36
+   versionName=1.2.0
+   firstInstallTime=2026-12-03 00:30:18
+   lastUpdateTime=2026-12-03 00:30:18
+   ```
+
+4. `am start` dipakai untuk membuka aplikasi, dan seluruh alur utama diuji manual
+   pada build release (bukan debug), dengan tangkapan layar dari perangkat yang
+   sama (`screenshots/01`–`08`).
+
+Ini adalah distribusi privat ke satu tester (perangkat uji pemilik repository),
+bukan distribusi melalui track Google Play maupun Firebase App Distribution.
+
+Yang **tidak dilakukan**, dan alasannya:
+
+| Jalur | Status | Alasan |
+| --- | --- | --- |
+| Google Play Console — internal testing track | tidak dijalankan | akun praktikum tidak punya proyek Play Console; langkah yang akan dijalankan ada di bagian 8 |
+| Firebase App Distribution (`firebase appdistribution:distribute`) | tidak dijalankan dari mesin lokal | butuh CI token proyek; langkahnya sudah disiapkan sebagai step bersyarat di `.github/workflows/android-beta.yml` dan baru aktif bila secret diisi |
+| Undangan grup penguji beta | tidak dikirim | hanya satu tester perangkat; tidak ada daftar tester yang perlu diundang |
+
+## 4. Hasil uji perangkat
+
+Perangkat: OPPO CPH2473, Android 14 (SDK 34), seri `9d35dde2`.
+
+| # | Langkah | Harapan | Aktual | Bukti |
+| --- | --- | --- | --- | --- |
+| 1 | Buka aplikasi (build release) | Aplikasi tampil, build teridentifikasi | Layar login tampil; halaman Diagnostik Beta menunjukkan Versi `1.2.0`, Build `2003`, Mode build `release`, Telemetry `aktif` | `screenshots/01-login-build.png`, `screenshots/04-diagnostics-build-info.png` |
+| 2 | Login dengan email + password uji | Sesi tersimpan aman, masuk beranda | Beranda terbuka, muncul item **Diagnostik Beta** | `screenshots/02-login-filled.png`, `screenshots/03-home-beta-entry.png` |
+| 3 | Tekan **Kirim event Analytics uji** | Event tercatat tanpa data pribadi | Pesan konfirmasi muncul; logcat menunjukkan `beta_telemetry_verified` (`screen_name=diagnostics`) | `screenshots/05-analytics-event-sent.png`, `docs/telemetry-logcat-evidence.md` §5 |
+| 4 | Tekan **Catat error non-fatal uji** | Laporan dikirim ke Crashlytics | Error tercatat pada 00:43:35 dan muncul di dashboard sebagai issue non-fatal `1.2.0 (2003)` dengan keys `beta_verification=true` | `screenshots/06-nonfatal-error-recorded.png`, `docs/firebase-dashboard-evidence.md` §3, `docs/telemetry-logcat-evidence.md` §3 |
+| 5 | Simpan catatan "Uji rilis beta" | Catatan tersimpan, hanya metadata yang dikirim | Catatan muncul di daftar; event `beta_note_saved` dengan `screen_name=notes`, judul tidak dikirim | `screenshots/07-note-saved.png` |
+| 6 | Tanya ke asisten AI | Jawaban muncul; event hanya membawa sumber & panjang | Jawaban diterima; test widget membuktikan parameter hanya `source`/`length` | `test/chat_screen_test.dart` |
+| 7 | Tekan **Crash fatal (perangkat uji saja)** | Aplikasi berhenti, laporan muncul di dashboard | Crash `FirebaseCrashlyticsTestCrash` pada 00:48:59; dashboard menampilkan issue "1 crash event affecting 1 user", versi `1.2.0 (2003)` | `screenshots/08-after-fatal-crash.png`, `docs/firebase-dashboard-evidence.md` §2, `docs/telemetry-logcat-evidence.md` §4 |
+| 8 | Pasang build tanpa `google-services.json` (CI parity) | Build tetap lulus | `flutter build apk --release` lulus setelah file konfigurasi dipindahkan sementara | catatan README bagian "Pemeriksaan dan signing" |
+
+Alur lama hasil Minggu 10–13 (login, CRUD catatan, cache AI, kuota, halaman
+diagnostik) tetap berjalan; tidak ada regresi yang terlihat pada pengujian
+manual ini.
+
+## 5. Sinyal monitoring
+
+Dari perangkat (bukti nyata, lihat `docs/telemetry-logcat-evidence.md`):
+
+- Crashlytics SDK 20.1.1 dan App Measurement Analytics aktif pada build release.
+- Settings server: `"status":"activated"`, `collect_reports=true`,
+  `sessions_enabled=true`.
+- Dua unggahan laporan ke `crashlyticsreports-pa.googleapis.com/v1/firelog/legacy/batchlog`
+  mengembalikan HTTP 200 (satu non-fatal, satu fatal).
+- Tiga event Analytics dihasilkan: `beta_app_opened`, `beta_telemetry_verified`,
+  `beta_note_saved`.
+
+Dari dashboard (dibuka 3 Desember 2026 ±01:00 WIB, nilai lengkap di
+[`firebase-dashboard-evidence.md`](firebase-dashboard-evidence.md)):
+
+- Crashlytics, filter Last 7 days (Nov 27 – Dec 3), state Open: **2 issue** —
+  1 crash fatal dan 1 non-fatal.
+- Fatal: `FirebaseCrashlyticsTestCrash - This is a test crash caused by calling
+  .crash() in Dart.` — "1 crash event affecting 1 user", versi
+  **1.2.0 (2003)**, Oppo CPH2473, Android 14, waktu 00:48:59 (sama dengan logcat).
+- Non-fatal: `_BetaDiagnosticsPageState._recordNonFatalError — Bad state:
+  Verifikasi Crashlytics build beta` di
+  `beta_diagnostics_page.dart:41` — "1 non-fatal event affecting 1 user", versi
+  **1.2.0 (2003)**, waktu 00:43:35. Keys: `beta_verification=true`.
+- Crash-free users 0 %, crash-free sessions 75 %, ANRs belum ada data.
+- Stack trace, keys, dan event summary tidak memuat email, NIM, nomor telepon,
+  token, atau payload login.
+
+Belum terverifikasi: laporan event **Analytics**. Halaman Analytics memuat
+laporan GA di dalam iframe yang tidak ter-render saat panel Browser tidak
+terlihat, jadi tangkapan layar `beta_*` di laporan Events masih menunggu
+(bagian 8). Untuk sisi pengiriman, event sudah terbukti: SDK Analytics aktif dan
+parameter lolos `sanitizeEventParameters()` (logcat + test).
+
+HTTP 200 pada endpoint Crashlytics dan munculnya issue di dashboard sekarang
+saling mengonfirmasi; keduanya tetap bukan bukti tampilan Analytics.
+
+## 6. Temuan dan dampak
+
+| # | Temuan | Dampak | Bukti | Tindakan |
+| --- | --- | --- | --- | --- |
+| 1 | Crashlytics Gradle plugin 2.9.9 gagal pada Gradle 9.3.1: `Execution failed for task ':app:uploadCrashlyticsMappingFileRelease' > groovy/util/XmlSlurper` | Build AAB release gagal total, kandidat tidak bisa dibuat | `docs/ai-log-analysis.md` §verifikasi | Naikkan ke `com.google.firebase.crashlytics` 3.0.8 di `android/settings.gradle.kts`; build AAB lulus |
+| 2 | `gen_snapshot` (android-x64-release) sempat diblokir kebijakan application control Windows pada percobaan build pertama | Build release gagal di tahap AOT | `docs/ai-log-analysis.md` §lingkungan | Diverifikasi bahwa binary berjalan normal lalu build diulang; lulus tanpa mengubah kebijakan sistem |
+| 3 | Build memakai debug key karena keystore beta tidak dikonfigurasi | Artefak tidak cocok untuk Play Store; hanya sah untuk uji internal | `android/app/build.gradle.kts` (fallback `signingConfigs.findByName("beta") ?: debug`) | Sebelum upload Play: isi `BETA_KEYSTORE_*` dan jalankan `android-beta.yml` |
+| 4 | Dashboard Crashlytics sudah menampilkan kedua issue uji, tetapi laporan event Analytics belum sempat diambil (iframe GA tidak ter-render saat panel Browser tidak terlihat) | Bukti distribusi belum 100 % lengkap: crash terverifikasi, event dashboard belum | `docs/firebase-dashboard-evidence.md` §5 | Buka laporan Analytics saat panel Browser terlihat, simpan `screenshots/11-analytics-events.png`, lalu perbarui bagian 5 |
+| 5 | Plugin Firebase memicu warning Kotlin Gradle Plugin lama saat `android.builtInKotlin=false` | Tidak memengaruhi hasil build; peringatan saja | `docs/ai-log-analysis.md` | Dibiarkan; ditindaklanjuti bila Flutter menaikkan baseline KGP |
+| 6 | Parameter telemetry berpotensi membawa teks pengguna | Risiko bocornya data pribadi ke Analytics | `test/beta_telemetry_test.dart` | Semua event lewat `sanitizeEventParameters()`; test menolak email, nomor telepon, NIK, dan string panjang |
+
+Tidak ada temuan crash pada alur utama (login, penyimpanan catatan, jawaban AI)
+selama pengujian; satu-satunya crash fatal adalah crash uji yang memang
+sengaja dipicu.
+
+## 7. Keputusan
+
+**Keputusan: lanjut, dengan distribusi tetap terbatas pada perangkat uji yang
+diundang sendiri.** Build `1.2.0+3` lulus seluruh pemeriksaan mutu, terpasang dan
+berfungsi pada perangkat uji, dan dua laporan uji (crash fatal + error non-fatal)
+terbukti muncul di dashboard Crashlytics dengan versi/build yang benar
+`1.2.0 (2003)` pada perangkat Oppo CPH2473 / Android 14.
+
+**Yang menahan perluasan distribusi** (menambah tester atau naik track):
+belum ada bukti visual laporan event Analytics, dan artefak masih ditandatangani
+debug key sehingga tidak akan diterima Play Console. Keduanya syarat pada
+refleksi README ("bukti apa yang diperlukan sebelum memperluas distribusi").
+
+**Pemicu tahan otomatis** bila ditemukan pada build berikutnya: crash pada alur
+login / penyimpanan catatan / AI, atau telemetry yang mengirim teks pengguna.
+Tindakannya: hentikan undangan tester, perbaiki, naikkan build number, ulangi
+bagian 2–5.
+
+## 8. Langkah berikutnya
+
+1. Dashboard Crashlytics **sudah terverifikasi** (2 issue, `1.2.0 (2003)`,
+   Oppo CPH2473 / Android 14 — nilai lengkap di
+   `docs/firebase-dashboard-evidence.md`). Tersisa satu bukti visual: buka panel
+   Browser agar iframe laporan Analytics ter-render, lalu simpan
+   `screenshots/09-crashlytics-issues.png`,
+   `screenshots/10-crashlytics-nonfatal-detail.png`, dan
+   `screenshots/11-analytics-events.png` dan tandai bagian 5 sebagai terverifikasi.
+2. Buat commit `feat(week14)` dari folder ini, buka PR ke `develop`, dan catat
+   SHA commit kandidat + tautan run CI yang hijau di bagian 1.
+3. Jalankan `android-beta.yml` lewat `workflow_dispatch` setelah secret
+   `FIREBASE_CI_TOKEN`, `FIREBASE_APP_ID`, `BETA_TESTER_GROUP`, dan
+   `BETA_KEYSTORE_*` diisi; simpan tautan artefak `beta-aab` sebagai bukti
+   distribusi CI.
+4. Bila akses Play Console tersedia: upload AAB ke internal testing, isi catatan
+   rilis, tambahkan tester, lalu pasang dari Play Store dan ulangi bagian 4.
+5. Tambah pemeriksaan `flutter build ipa` hanya bila proyek nanti punya signing
+   iOS (saat ini di luar cakupan modul).
+
+## 9. Catatan privasi
+
+Log yang dipakai untuk analisis disamarkan sebelum dikirim ke AI: `session UUID`
+Crashlytics, UID Android, dan `org_id` diganti `[disamarkan]`; tidak ada isi
+catatan, teks percakapan AI, API key, kredensial, atau nomor telepon yang masuk
+ke layanan AI maupun monitoring. Nama tester tidak ditulis di laporan ini —
+tester adalah pemilik perangkat dan repository.
