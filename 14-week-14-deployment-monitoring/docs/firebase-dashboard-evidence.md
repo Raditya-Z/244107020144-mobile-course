@@ -1,4 +1,4 @@
-# Bukti dashboard Firebase (Crashlytics)
+# Bukti dashboard Firebase (Crashlytics dan Analytics)
 
 Proyek Firebase: `campus-notify` (`campus-notify-561a2`), aplikasi
 `com.example.campus_notify`. Dashboard dibuka pada 3 Desember 2026 sekitar
@@ -80,46 +80,65 @@ Tangkapan layar dashboard Crashlytics sudah diambil dan tersimpan:
 | `screenshots/09-crashlytics-issues.png` | Daftar 2 issue terbuka (Crash `f2.run` + Non-fatal `_BetaDiagnosticsPageState._recordNonFatalError`) dengan kolom versi `1.2.0` |
 | `screenshots/10-crashlytics-nonfatal-detail.png` | Detail issue non-fatal: waktu `Dec 3, 2026, 12:43:35 AM` dan stack trace `beta_diagnostics_page.dart:41` |
 | `screenshots/11-analytics-events.png` | Halaman Analytics → Events (laporan GA4 "Events: Event name", rentang Last 28 days Nov 5 – Dec 2, 2026). Yang terlihat hanya judul laporan dan grafik kosong — tabel nama event tidak dirender, jadi berkas ini adalah bukti percobaan, **bukan** bukti event `beta_*` |
+| `screenshots/12-analytics-realtime-events.png` | GA4 **Realtime overview** property `campus-notify-561a2`: kartu *Event count by Event name* menampilkan `beta_telemetry_verified` 80 (64 %) dan tabel `beta_app_opened` 15, `screen_view` 15, `user_engagement` 10, `session_start` 2, `app_exception` 1; Active users in last 30 minutes = 1 |
 
-Status verifikasi event Analytics (dicatat apa adanya, **belum terverifikasi**):
+Status verifikasi event Analytics: **terverifikasi** pada 3 Desember 2026
+05:20 WIB, setelah penyebab kegagalan unggah dibereskan di perangkat.
 
 | Percobaan | Hasil |
 | --- | --- |
 | Halaman Analytics → Events di Firebase console | laporan GA4 dimuat dalam iframe `analytics.google.com`; pada viewport Browser bawaan (696×473) iframe hanya 640×341 dan tabel event tidak dirender |
 | Laporan GA4 "Events: Event name" (Last 28 days) | halaman terbuka tetapi area report kosong; laporan standar GA4 untuk custom event memang bisa tertahan hingga ±24 jam setelah event pertama |
-| Laporan GA4 "Realtime overview" | ter-render, menunjukkan **Active users in last 30 minutes = 0** dan "No data available" pada tabel Event count by Event name, diperiksa 04:33 WIB yaitu ±2 menit setelah event dikirim |
-| GA4 `Admin → Data streams` | stream Android `com.example.campus_notify` **ada** (ID stream `16047982514`) dengan keterangan **"No data received in past 48 hours."** — property `campus-notify-561a2`, akun `410706361` |
-| Firebase **DebugView** | tidak dipakai; DebugView hanya menampilkan mode debug, sedangkan yang ingin dibuktikan adalah event dari build rilis. Prop `debug.firebase.analytics.app` sudah dikosongkan (`adb shell getprop` = kosong) |
-| Logcat `FA`/`FA-SVC` (Verbose) | event `beta_app_opened` dan `beta_telemetry_verified` tercatat dibuat SDK, tetapi unggahnya `net::ERR_CONNECTION_REFUSED` (lihat `telemetry-logcat-evidence.md` bagian 6) |
+| Laporan GA4 "Realtime overview" sebelum 05:05 | ter-render tetapi **Active users in last 30 minutes = 0** dan "No data available" — saat itu unggah perangkat memang belum pernah berhasil |
+| GA4 `Admin → Data streams` | stream Android `com.example.campus_notify` **ada** (ID stream `16047982514`), property `campus-notify-561a2`, akun `410706361`. Sebelum 05:05 statusnya "No data received in past 48 hours." |
+| Logcat `FA`/`FA-SVC` sebelum 05:05 | event tercatat dibuat SDK, tetapi unggahnya `net::ERR_CONNECTION_REFUSED` (lihat `telemetry-logcat-evidence.md` bagian 6) |
+| Logcat `FA`/`FA-SVC` sesudahnya | 6 unggah `com.example.campus_notify` berhasil: `Gms url request successful … GOOGLE_ANALYTICS` + `Successful upload. Got network response. code, size: 204, 0`, termasuk satu batch 8.273 byte berisi antrean event 04:26–04:37 |
+| Laporan GA4 "Realtime overview" 05:20 | **tabel Event count by Event name menampilkan `beta_telemetry_verified`** — difoto sebagai `screenshots/12-analytics-realtime-events.png` |
 
-Akar masalahnya bukan kode aplikasi. SDK aktif, `logEvent` terpanggil, dan
-parameter sudah disanitasi; yang putus adalah pengiriman batch oleh Google Play
-Services pada perangkat uji — dan bukan karena satu jaringan: pengiriman gagal
-baik saat perangkat memakai Wi‑Fi `Dheracya` maupun saat jaringan aktifnya
-`MOBILE[LTE]` (dipastikan dari `dumpsys connectivity`). Resolver Private DNS
-`dns.adguard.com` juga terbukti tidak memblokir domain unggah (kueri DoT
-langsung mengembalikan 8 alamat, `rcode=0`), dan aplikasi sistem lain
-(`com.heytap.pictorial`) mengalami kegagalan yang sama, jadi ini kondisi
-Play Services di perangkat uji. Yang tidak bisa diubah lewat adb hanya
-mematikan Private DNS (`SecurityException: WRITE_SECURE_SETTINGS`).
+## 5.1 Nilai yang terlihat di GA4 Realtime overview
 
-Karena itu **tidak ada satu pun screenshot dashboard Analytics yang boleh
-diklaim sebagai bukti event `beta_*`**, dan berkas
-`screenshots/11-analytics-events.png` tetap berstatus bukti percobaan.
+Laporan: `Realtime overview`, property `campus-notify-561a2`, segmen `All Users`,
+dibuka 3 Desember 2026 ±05:20 WIB.
 
-Yang tetap terbukti untuk Analytics: SDK aktif pada build release (logcat
-`FA: App measurement initialized`), event dikirim dengan parameter bersih
-(`sanitizeEventParameters()` + test), dan halaman Diagnostik Beta menampilkan
-konfirmasi pengiriman. Yang belum: nama event `beta_*` terlihat di laporan
-dashboard.
+| Kartu laporan | Nilai dari dashboard |
+| --- | --- |
+| Active users in last 30 minutes | 1 |
+| Active users in last 5 minutes | 0 |
+| Active users per minute | dua batang pada titik −15 menit dan −10 menit |
+| Event count by Event name (baris #1) | `beta_telemetry_verified` — 80, 64 % |
+| Tabel Event count | `beta_telemetry_verified` 80 · `beta_app_opened` 15 · `screen_view` 15 · `user_engagement` 10 · `session_start` 2 · `app_exception` 1 ("1 – 6 of 8") |
+| Key events by Event name | `first_open` — 1, 100 % |
+| Active users by Audience | `All Users` — 1 |
+| Active users by First user source | "No data available" (build dipasang langsung lewat adb, tanpa sumber instalasi Play) |
+| Views by Page title and screen name | "No data available" pada jendela Realtime ini; dicatat apa adanya, tidak ditafsirkan sebagai kegagalan karena kartu event sudah menunjukkan nama layar `diagnostics` ikut terkirim |
 
-Rencana pengisian bukti Analytics: perlu perangkat yang unggah Analytics dari
-Google Play Services-nya berhasil — perangkat uji lain, atau perangkat yang sama
-dengan Private DNS dimatikan dari Setelan (perubahan itu ditolak adb, jadi harus
-dilakukan pemilik perangkat). Setelah itu: pasang APK kandidat → picu **Kirim
-event Analytics uji** → pastikan logcat `FA-SVC` tidak lagi menampilkan
-`Network upload failed` → potret tabel *Event count by Event name* pada
-GA4 **Realtime overview** sebagai
-`screenshots/12-analytics-realtime-events.png`. Berkas itu belum ada, jadi
-tampilan nama event di dashboard belum diklaim terverifikasi.
+Angka 80 cocok dengan event `beta_telemetry_verified` yang dikirim build release
+dari perangkat uji: ±14 kali pada 04:26–04:37 (saat unggah masih gagal lalu
+terkirim dalam batch 05:05:44), 6 pada 05:05, dan 60 pada 05:11. Tidak ada event
+yang dibuat dari luar aplikasi — semua lewat tombol **Kirim event Analytics uji**
+di halaman Diagnostik Beta.
+
+## 5.2 Koreksi atas dugaan yang sebelumnya saya gugurkan
+
+Dugaan bahwa **Private DNS `dns.adguard.com` di perangkat** memblokir jalur
+unggah Play Services sebelumnya saya nyatakan gugur, karena kueri DNS-over-TLS
+mandiri ke resolver itu (`185.113.30.30:853`) mengembalikan `rcode=0` dengan 8
+alamat. Dugaan itu **salah dicabut**: begitu pemilik perangkat mematikan
+Private DNS dari Setelan (05:05 WIB), unggah `com.example.campus_notify`
+langsung berhasil `204` tanpa perubahan apa pun pada aplikasi, artefak, atau
+jaringan. Kueri DoT dari luar tidak mewakili cara Cronet di dalam Play Services
+memakai resolver tersebut, jadi kesimpulannya: **penyebabnya Private DNS pada
+jalur Play Services perangkat uji**, bukan kode aplikasi.
+
+Catatan metode: selama ±1 menit (05:12–05:13) prop
+`debug.firebase.analytics.app` sempat diaktifkan untuk membuktikan bahwa jalur
+unggah sudah hidup. Prop itu sudah dikosongkan lagi (`adb shell getprop` kosong)
+dan traffic mode debug/test-device tidak dihitung di laporan GA4, jadi angka
+Realtime di atas berasal dari batch produksi build release.
+
+Yang terbukti untuk Analytics sekarang: SDK aktif pada build release, event
+dikirim dengan parameter bersih (`sanitizeEventParameters()` + test), laporan
+terima (HTTP 204), dan **nama event `beta_*` terlihat di dashboard**.
+`screenshots/11-analytics-events.png` tetap hanya bukti percobaan; bukti
+sebenarnya `screenshots/12-analytics-realtime-events.png`.
 

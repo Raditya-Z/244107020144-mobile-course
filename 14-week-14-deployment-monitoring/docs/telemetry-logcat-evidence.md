@@ -95,14 +95,42 @@ sampai ke Google. Pemeriksaan yang sudah dilakukan:
 | Proses GMS menyimpan koneksi/resolusi yang rusak | `am force-stop com.google.android.gms` + `com.google.android.gms.unstable`, lalu kirim ulang | tetap `ERR_CONNECTION_REFUSED` |
 | Jaringan Wi‑Fi `Dheracya` memblokir host Analytics | `dumpsys connectivity` saat pengiriman: jaringan aktif `network{102} MOBILE[LTE] CONNECTED` | kegagalan yang sama terjadi di LTE, jadi bukan satu jaringan tertentu |
 | Host unggah tidak terjangkau perangkat | Chrome di perangkat uji membuka `https://firebasemeasurement-pa.googleapis.com/` | menjawab normal `404. That's an error.` — TCP/TLS tersedia |
-| Private DNS `dns.adguard.com` memblokir domain tracker | kueri DNS-over-TLS langsung ke `185.113.30.30:853` dan `2a10:50c0:6565::ad:853` | `rcode=0` dengan 8 alamat `172.217.11x.4` — tidak diblokir |
+| Private DNS `dns.adguard.com` memblokir domain tracker | kueri DNS-over-TLS langsung ke `185.113.30.30:853` dan `2a10:50c0:6565::ad:853` | `rcode=0` dengan 8 alamat `172.217.11x.4` — **kesimpulan "tidak diblokir" ini salah**, lihat bagian 6.1 |
 | Hanya aplikasi ini | `FA-SVC` aplikasi sistem lain (`com.heytap.pictorial`) pada periode yang sama | `Network upload failed ... ERR_CONNECTION_REFUSED` juga — jadi seluruh unggah Analytics di perangkat ini gagal |
 
-Kesimpulannya: jalur unggah `Cronet` milik Google Play Services pada perangkat
-uji CPH2473 ini tidak bisa mengirim data Analytics di kondisi apa pun yang bisa
-diubah lewat adb (perubahan Private DNS ditolak `SecurityException:
-WRITE_SECURE_SETTINGS`). Build release-nya sendiri terbukti menghasilkan event;
-yang tidak bisa dibuktikan adalah tampilan nama event di dashboard.
+Kesimpulan sementara saat itu: jalur unggah `Cronet` milik Google Play Services
+pada perangkat uji CPH2473 tidak bisa mengirim data Analytics pada kondisi yang
+bisa diubah lewat adb (mengubah Private DNS ditolak `SecurityException:
+WRITE_SECURE_SETTINGS`). Build release-nya sendiri terbukti menghasilkan event.
+
+## 6.1 Penyelesaian: Private DNS perangkat
+
+Pemilik perangkat mematikan Private DNS dari Setelan pada 05:05 WIB. Tidak ada
+perubahan pada aplikasi, artefak, konfigurasi Firebase, maupun jaringan. Setelah
+itu unggah langsung berhasil:
+
+```
+05:05:44.010 V FA-SVC: Uploading data. app, uncompressed size, data: com.example.campus_notify, 8273,
+05:05:44.011 V FA-SVC: Uploading bundle with GmsCore network library. app: com.example.campus_notify
+05:05:44.087 V FA-SVC: Gms url request successful. app: com.example.campus_notify, GOOGLE_ANALYTICS
+05:05:44.088 V FA-SVC: Network upload successful with code, uploadAttempted: 204, true
+05:05:44.091 V FA-SVC: Successful upload. Got network response. code, size: 204, 0
+```
+
+Batch 8.273 byte itu adalah antrean event 04:26–04:37 yang sebelumnya selalu
+ditolak; total ada 6 unggah `com.example.campus_notify` dengan respons `204`.
+
+Jadi penyebabnya memang Private DNS pada jalur Play Services, dan uji DoT mandiri
+di bagian 6 tidak mewakili cara `Cronet` memakai resolver yang sama. Tabel itu
+dibiarkan apa adanya sebagai catatan bahwa hipotesis bisa "tergugurkan" hanya
+karena alat ujinya tidak setara.
+
+Catatan metode: 05:12–05:13 prop `debug.firebase.analytics.app` sempat dipasang
+untuk memastikan jalur unggah hidup (event mode debug langsung terunggah `204`
+dalam di bawah 1 detik). Prop dikosongkan lagi pada 05:13 dan `getprop`
+terverifikasi kosong; traffic mode debug tidak dihitung di laporan GA4, jadi
+bukti dashboard di `firebase-dashboard-evidence.md` §5.1 berasal dari batch
+produksi build release.
 
 ## 7. Yang belum dibuktikan dari file ini
 

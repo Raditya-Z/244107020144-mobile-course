@@ -96,11 +96,14 @@ bagaimana masing-masing diuji dari alat yang tersedia?*
 | Event tertahan karena mode debug Analytics | `getprop debug.firebase.analytics.app` | kosong — event tercatat sebagai data produksi |
 | Koneksi/resolusi lama tersimpan di proses GMS | `am force-stop com.google.android.gms` lalu kirim ulang | tetap `ERR_CONNECTION_REFUSED` |
 | Wi‑Fi kantor memblokir host Analytics | `dumpsys connectivity` saat pengiriman | jaringan aktif sudah `MOBILE[LTE]`; kegagalan identik, jadi hipotesis jaringan tunggal **gugur** |
-| Private DNS `dns.adguard.com` memblokir domain tracker | kueri DNS-over-TLS langsung ke resolver perangkat (`185.113.30.30:853`, `2a10:50c0:6565::ad:853`) | `rcode=0`, 8 alamat `172.217.11x.4` — hipotesis DNS **gugur** |
+| Private DNS `dns.adguard.com` memblokir domain tracker | kueri DNS-over-TLS langsung ke resolver perangkat (`185.113.30.30:853`, `2a10:50c0:6565::ad:853`) | `rcode=0`, 8 alamat `172.217.11x.4` — dugaan ini **saya gugurkan dengan keliru**: uji mandiri tidak mewakili cara `Cronet` memakai resolver yang sama |
 | Hanya paket aplikasi ini | bandingkan `FA-SVC` paket lain (`com.heytap.pictorial`) | gagal dengan error yang sama — masalah ada di jalur unggah Play Services perangkat, bukan di aplikasi |
 | Kode aplikasi salah memanggil Analytics | test unit `test/beta_telemetry_test.dart` + logcat `Logging event` | `logEvent` terpanggil dengan parameter tersanitasi — kode tidak terbukti jadi penyebab |
 
 Kesimpulan diterima hanya setelah hipotesis diuji satu per satu dengan perintah
 dan pembandingnya, bukan dari dugaan AI. Tidak ada perubahan kode yang dibuat
-karena kasus ini memang bukan cacat aplikasi; akibatnya dicatat sebagai
-keterbatasan layanan di `release-report.md` bagian 5, 6, dan 8.
+karena kasus ini memang bukan cacat aplikasi. Penyebabnya terbukti di perangkat:
+setelah pemilik mematikan Private DNS pada 05:05 WIB, antrean event terunggah
+dengan respons `204` dan GA4 Realtime menampilkan `beta_telemetry_verified`
+(`telemetry-logcat-evidence.md` §6.1, `firebase-dashboard-evidence.md` §5.1).
+Sisa keterbatasannya tetap dicatat di `release-report.md` bagian 5, 6, dan 8.
