@@ -45,8 +45,9 @@ Batasan:
 - Build kandidat ditandatangani debug key; belum layak untuk track Play Store.
 - Distribusi baru sampai satu perangkat uji; Play Console dan Firebase App
   Distribution belum dipakai.
-- Laporan event Analytics pada dashboard belum diambil tangkapan layarnya
-  (bagian 5 dan 8).
+- Laporan event Analytics sudah terverifikasi di GA4 Realtime overview
+  (`screenshots/12-analytics-realtime-events.png`), tetapi laporan standar GA4
+  untuk rentang harian belum diperiksa karena custom event dapat tertahan ±24 jam.
 
 ## 2. Pemeriksaan mutu pada kandidat
 
@@ -129,8 +130,9 @@ Dari perangkat (bukti nyata, lihat `docs/telemetry-logcat-evidence.md`):
   `sessions_enabled=true`.
 - Dua unggahan laporan ke `crashlyticsreports-pa.googleapis.com/v1/firelog/legacy/batchlog`
   mengembalikan HTTP 200 (satu non-fatal, satu fatal).
-- Tiga event Analytics dihasilkan: `beta_app_opened`, `beta_telemetry_verified`,
-  `beta_note_saved`.
+- Tiga event Analytics dihasilkan SDK: `beta_app_opened`, `beta_telemetry_verified`,
+  `beta_note_saved`. Setelah penyebab unggah dibereskan (lihat bagian 6 temuan #4),
+  Play Services mengirim batch dengan respons `204`.
 
 Dari dashboard (dibuka 3 Desember 2026 ±01:00 WIB, nilai lengkap di
 [`firebase-dashboard-evidence.md`](firebase-dashboard-evidence.md)):
@@ -148,14 +150,41 @@ Dari dashboard (dibuka 3 Desember 2026 ±01:00 WIB, nilai lengkap di
 - Stack trace, keys, dan event summary tidak memuat email, NIM, nomor telepon,
   token, atau payload login.
 
-Belum terverifikasi: laporan event **Analytics**. Halaman Analytics memuat
-laporan GA di dalam iframe yang tidak ter-render saat panel Browser tidak
-terlihat, jadi tangkapan layar `beta_*` di laporan Events masih menunggu
-(bagian 8). Untuk sisi pengiriman, event sudah terbukti: SDK Analytics aktif dan
-parameter lolos `sanitizeEventParameters()` (logcat + test).
+**Analytics juga terverifikasi di dashboard** (GA4 Realtime overview, property
+`campus-notify-561a2`, 3 Desember 2026 ±05:20 WIB): kartu *Event count by Event
+name* menampilkan `beta_telemetry_verified` **80** (64 %) dengan tabel
+`beta_app_opened` 15, `screen_view` 15, `user_engagement` 10, `session_start` 2,
+`app_exception` 1; Active users in last 30 minutes = 1. Nilai lengkap dan
+catatan metodenya ada di `docs/firebase-dashboard-evidence.md` §5.1, fotonya
+`screenshots/12-analytics-realtime-events.png`.
 
-HTTP 200 pada endpoint Crashlytics dan munculnya issue di dashboard sekarang
-saling mengonfirmasi; keduanya tetap bukan bukti tampilan Analytics.
+Sebelum 05:05 WIB bukti itu belum bisa diambil karena unggah Analytics dari
+perangkat uji selalu ditolak. Rantai penyebab dan cara mengujinya dicatat apa
+adanya di `docs/telemetry-logcat-evidence.md` §6–6.1:
+
+- Event tetap dibuat SDK pada build release (`FA-SVC: Logging event …
+  beta_telemetry_verified`), tetapi batch unggahnya `net::ERR_CONNECTION_REFUSED`.
+- Kegagalan terjadi baik di Wi‑Fi `Dheracya` maupun saat jaringan aktif
+  `MOBILE[LTE]`, dan aplikasi sistem lain (`com.heytap.pictorial`) gagal serupa,
+  jadi bukan satu jaringan dan bukan paket ini saja.
+- Host unggah terbuka dari Chrome di HP yang sama (halaman 404 Google).
+- Penyebab akhirnya **Private DNS `dns.adguard.com` di jalur Play Services**.
+  Dugaan ini sempat saya nyatakan gugur karena kueri DNS-over-TLS mandiri ke
+  resolver itu mengembalikan `rcode=0`; uji tersebut tidak mewakili cara `Cronet`
+  memakai resolver. Begitu pemilik perangkat mematikan Private DNS dari Setelan
+  (tanpa perubahan kode, artefak, atau konfigurasi Firebase), batch antrean
+  8.273 byte langsung terunggah `204` dan enam unggah berikutnya sukses.
+- Koreksi ini sengaja tidak dihapus dari dokumen: temuan #4 di bagian 6
+  menceritakan hipotesis yang salah dicabut, dan itu bagian dari bukti yang
+  seharusnya dilaporkan.
+
+Bukti visual sudah lengkap untuk keduanya: Crashlytics lewat
+`screenshots/09-crashlytics-issues.png` (2 issue) dan
+`screenshots/10-crashlytics-nonfatal-detail.png` (stack trace
+`beta_diagnostics_page.dart:41`); Analytics lewat
+`screenshots/12-analytics-realtime-events.png` (tabel Event count memuat
+`beta_telemetry_verified`). `screenshots/11-analytics-events.png` tetap hanya
+bukti percobaan dan tidak dipakai sebagai klaim.
 
 ## 6. Temuan dan dampak
 
@@ -164,7 +193,7 @@ saling mengonfirmasi; keduanya tetap bukan bukti tampilan Analytics.
 | 1 | Crashlytics Gradle plugin 2.9.9 gagal pada Gradle 9.3.1: `Execution failed for task ':app:uploadCrashlyticsMappingFileRelease' > groovy/util/XmlSlurper` | Build AAB release gagal total, kandidat tidak bisa dibuat | `docs/ai-log-analysis.md` §verifikasi | Naikkan ke `com.google.firebase.crashlytics` 3.0.8 di `android/settings.gradle.kts`; build AAB lulus |
 | 2 | `gen_snapshot` (android-x64-release) sempat diblokir kebijakan application control Windows pada percobaan build pertama | Build release gagal di tahap AOT | `docs/ai-log-analysis.md` §lingkungan | Diverifikasi bahwa binary berjalan normal lalu build diulang; lulus tanpa mengubah kebijakan sistem |
 | 3 | Build memakai debug key karena keystore beta tidak dikonfigurasi | Artefak tidak cocok untuk Play Store; hanya sah untuk uji internal | `android/app/build.gradle.kts` (fallback `signingConfigs.findByName("beta") ?: debug`) | Sebelum upload Play: isi `BETA_KEYSTORE_*` dan jalankan `android-beta.yml` |
-| 4 | Dashboard Crashlytics sudah menampilkan kedua issue uji, tetapi laporan event Analytics belum sempat diambil (iframe GA tidak ter-render saat panel Browser tidak terlihat) | Bukti distribusi belum 100 % lengkap: crash terverifikasi, event dashboard belum | `docs/firebase-dashboard-evidence.md` §5 | Buka laporan Analytics saat panel Browser terlihat, simpan `screenshots/11-analytics-events.png`, lalu perbarui bagian 5 |
+| 4 | Unggah Google Analytics dari Play Services perangkat uji selalu `net::ERR_CONNECTION_REFUSED` (Wi‑Fi maupun LTE, termasuk aplikasi sistem lain), sehingga nama event `beta_*` tidak muncul di GA4. Penyebabnya Private DNS `dns.adguard.com` pada jalur Play Services; dugaan ini sempat saya gugurkan lewat kueri DoT mandiri yang hasilnya `rcode=0` — uji itu tidak mewakili `Cronet`, jadi hipotesisnya salah dicabut | Bukti distribusi sempat tidak lengkap: crash terverifikasi, event Analytics belum. Setelah Private DNS dimatikan pemilik perangkat, batch tertunda 8.273 byte langsung terunggah `204` dan GA4 Realtime menampilkan `beta_telemetry_verified` 80 | `docs/telemetry-logcat-evidence.md` §6–6.1, `docs/firebase-dashboard-evidence.md` §5.1–5.2, `screenshots/12-analytics-realtime-events.png` | Selesai. Untuk rilis berikutnya: catat bahwa tester dengan Private DNS pemblokir iklan bisa tidak mengirim telemetry sama sekali, dan tambahkan pemeriksaan `204` pada `FA-SVC` ke daftar periksa verifikasi |
 | 5 | Plugin Firebase memicu warning Kotlin Gradle Plugin lama saat `android.builtInKotlin=false` | Tidak memengaruhi hasil build; peringatan saja | `docs/ai-log-analysis.md` | Dibiarkan; ditindaklanjuti bila Flutter menaikkan baseline KGP |
 | 6 | Parameter telemetry berpotensi membawa teks pengguna | Risiko bocornya data pribadi ke Analytics | `test/beta_telemetry_test.dart` | Semua event lewat `sanitizeEventParameters()`; test menolak email, nomor telepon, NIK, dan string panjang |
 
@@ -176,13 +205,15 @@ sengaja dipicu.
 
 **Keputusan: lanjut, dengan distribusi tetap terbatas pada perangkat uji yang
 diundang sendiri.** Build `1.2.0+3` lulus seluruh pemeriksaan mutu, terpasang dan
-berfungsi pada perangkat uji, dan dua laporan uji (crash fatal + error non-fatal)
-terbukti muncul di dashboard Crashlytics dengan versi/build yang benar
-`1.2.0 (2003)` pada perangkat Oppo CPH2473 / Android 14.
+berfungsi pada perangkat uji, dan telemetry terbukti sampai ke dashboard: dua
+laporan uji (crash fatal + error non-fatal) muncul di Crashlytics dengan
+versi/build yang benar `1.2.0 (2003)` pada Oppo CPH2473 / Android 14, dan event
+`beta_telemetry_verified` muncul di GA4 Realtime overview.
 
-**Yang menahan perluasan distribusi** (menambah tester atau naik track):
-belum ada bukti visual laporan event Analytics, dan artefak masih ditandatangani
-debug key sehingga tidak akan diterima Play Console. Keduanya syarat pada
+**Yang menahan perluasan distribusi** (menambah tester atau naik track): artefak
+masih ditandatangani debug key sehingga tidak akan diterima Play Console, dan
+pengalaman temuan #4 menunjukkan tester dengan Private DNS pemblokir iklan tidak
+akan mengirim telemetry sama sekali tanpa terlihat. Keduanya syarat pada
 refleksi README ("bukti apa yang diperlukan sebelum memperluas distribusi").
 
 **Pemicu tahan otomatis** bila ditemukan pada build berikutnya: crash pada alur
@@ -192,13 +223,20 @@ bagian 2–5.
 
 ## 8. Langkah berikutnya
 
-1. Dashboard Crashlytics **sudah terverifikasi** (2 issue, `1.2.0 (2003)`,
-   Oppo CPH2473 / Android 14 — nilai lengkap di
-   `docs/firebase-dashboard-evidence.md`). Tersisa satu bukti visual: buka panel
-   Browser agar iframe laporan Analytics ter-render, lalu simpan
-   `screenshots/09-crashlytics-issues.png`,
-   `screenshots/10-crashlytics-nonfatal-detail.png`, dan
-   `screenshots/11-analytics-events.png` dan tandai bagian 5 sebagai terverifikasi.
+1. Verifikasi telemetry **selesai untuk Crashlytics dan Analytics**.
+   - Crashlytics: 2 issue `1.2.0 (2003)` dari Oppo CPH2473 / Android 14
+     (`screenshots/09-crashlytics-issues.png`,
+     `screenshots/10-crashlytics-nonfatal-detail.png`).
+   - Analytics: GA4 Realtime overview menampilkan `beta_telemetry_verified` 80
+     dan `beta_app_opened` 15 (`screenshots/12-analytics-realtime-events.png`,
+     nilai lengkap di `docs/firebase-dashboard-evidence.md` §5.1).
+     `screenshots/11-analytics-events.png` dipertahankan sebagai bukti percobaan
+     yang gagal, bukan sebagai bukti hasil.
+   - Yang masih perlu ditindaklanjuti dari sini: memeriksa laporan standar GA4
+     "Events" setelah ±24 jam untuk memastikan nama event yang sama juga muncul
+     di laporan non-Realtime, dan menambahkan langkah "cek respons `204` pada
+     `FA-SVC`" ke daftar periksa rilis karena kegagalan unggah tidak tampak di
+     aplikasi.
 2. Buka PR `feat/week14-deployment-monitoring` → `develop`, catat tautan run CI
    yang hijau di bagian 1, lalu (setelah merge) naikkan tag rilis berikutnya.
 3. Jalankan `android-beta.yml` lewat `workflow_dispatch` setelah secret

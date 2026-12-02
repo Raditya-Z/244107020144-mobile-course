@@ -119,12 +119,25 @@ panjang jawaban, bukan teks pengguna.
   release diunggah pada siklus hidup berikutnya sehingga verifikasi dilakukan
   dengan mengirim error, menutup aplikasi, lalu membukanya kembali.
 - Kedua laporan uji sudah terlihat di dashboard Crashlytics dengan versi
-  `1.2.0 (2003)` pada Oppo CPH2473 / Android 14 — tabel nilai, waktu, stack
-  trace, dan custom key dicatat di
+  `1.2.0 (2003)` pada Oppo CPH2473 / Android 14, dan difoto sebagai
+  `screenshots/09-crashlytics-issues.png` serta
+  `screenshots/10-crashlytics-nonfatal-detail.png`. Nilai, waktu, stack trace,
+  dan custom key dicatat di
   [`docs/firebase-dashboard-evidence.md`](docs/firebase-dashboard-evidence.md).
-  Laporan event Analytics masih menunggu tangkapan layar (butuh panel Browser
-  terlihat agar iframe laporan GA dirender); status ini tidak ditulis sebagai
-  bukti yang sudah ada.
+  Nama event `beta_*` juga **sudah terverifikasi di dashboard Analytics**: GA4
+  Realtime overview property `campus-notify-561a2` menampilkan
+  `beta_telemetry_verified` 80 (64 %) dan `beta_app_opened` 15, difoto sebagai
+  `screenshots/12-analytics-realtime-events.png` (nilai lengkap di
+  `docs/firebase-dashboard-evidence.md` §5.1). Sebelum 05:05 WIB bukti ini belum
+  bisa diambil karena unggah Analytics dari Play Services perangkat uji selalu
+  `net::ERR_CONNECTION_REFUSED`, di Wi‑Fi maupun LTE, padahal host yang sama
+  terbuka dari Chrome di HP yang sama. Penyebabnya Private DNS
+  `dns.adguard.com` pada jalur Play Services; setelah pemilik perangkat
+  mematikannya, batch antrean 8.273 byte langsung terunggah dengan respons `204`
+  (`docs/telemetry-logcat-evidence.md` §6–6.1). Dugaan ini sempat saya nyatakan
+  gugur lewat kueri DNS-over-TLS mandiri yang tidak mewakili `Cronet`, jadi
+  koreksinya ikut dicatat. `screenshots/11-analytics-events.png` dipertahankan
+  sebagai bukti percobaan yang gagal, bukan sebagai bukti hasil.
 - Data agregat (crash-free sessions, jumlah terdampak, versi) dipakai sebagai
   sinyal, bukan bukti tunggal; setiap temuan dicocokkan dengan stack trace dan
   langkah reproduksi sebelum kesimpulan ditulis.
@@ -170,7 +183,7 @@ Stack trace pun tidak boleh memuat nilai tersebut, karena itu telemetry dibungku
 14-week-14-deployment-monitoring/
   docs/
     release-report.md            bukti distribusi, hasil uji, temuan, keputusan
-    firebase-dashboard-evidence.md  nilai dashboard Crashlytics + status Analytics
+    firebase-dashboard-evidence.md  nilai dashboard Crashlytics + Analytics
     telemetry-logcat-evidence.md bukti adb logcat dari perangkat uji
     ai-log-analysis.md           konteks log yang disamarkan + verifikasi saran AI
   lib/
