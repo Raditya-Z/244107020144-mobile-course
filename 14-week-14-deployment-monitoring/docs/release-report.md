@@ -17,7 +17,7 @@ terverifikasi ditandai jelas.
 | APK arm64 | `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` — 20.052.222 byte (19.1 MB) | `flutter build apk --release --split-per-abi --target-platform android-arm64` |
 | SHA-256 APK | `4738b4be71abf418ce569c9910fae84bd66798cb53cddc9848ffc0584ccec22c` | `sha256sum` |
 | Build tools | Flutter 3.47.6 / Dart 3.13.5, AGP 9.1.1, Gradle 9.3.1, Crashlytics plugin 3.0.8 | `flutter --version`, `android/*.gradle.kts` |
-| Commit kandidat | `073dd54` + perubahan working tree folder ini; SHA final tercatat pada commit `feat(week14)` dan PR ke `develop` | `git log -1` |
+| Commit kandidat | `31343b3` — `feat(week14): add beta candidate with Crashlytics and Analytics telemetry` pada branch `feat/week14-deployment-monitoring` (dibuat dari `origin/develop` = `cd78a1c`) | `git log -1` |
 | Pipeline | `.github/workflows/flutter-ci.yml` (diarahkan ke `14-week-14-deployment-monitoring`) dan `.github/workflows/android-beta.yml` (`workflow_dispatch`) | file workflow di root repository |
 
 Build memakai debug key karena `BETA_KEYSTORE_PATH` dan tiga variabel signing
@@ -192,8 +192,8 @@ bagian 2–5.
    `screenshots/09-crashlytics-issues.png`,
    `screenshots/10-crashlytics-nonfatal-detail.png`, dan
    `screenshots/11-analytics-events.png` dan tandai bagian 5 sebagai terverifikasi.
-2. Buat commit `feat(week14)` dari folder ini, buka PR ke `develop`, dan catat
-   SHA commit kandidat + tautan run CI yang hijau di bagian 1.
+2. Buka PR `feat/week14-deployment-monitoring` → `develop`, catat tautan run CI
+   yang hijau di bagian 1, lalu (setelah merge) naikkan tag rilis berikutnya.
 3. Jalankan `android-beta.yml` lewat `workflow_dispatch` setelah secret
    `FIREBASE_CI_TOKEN`, `FIREBASE_APP_ID`, `BETA_TESTER_GROUP`, dan
    `BETA_KEYSTORE_*` diisi; simpan tautan artefak `beta-aab` sebagai bukti
