@@ -19,10 +19,17 @@ terverifikasi ditandai jelas.
 | Build tools | Flutter 3.47.6 / Dart 3.13.5, AGP 9.1.1, Gradle 9.3.1, Crashlytics plugin 3.0.8 | `flutter --version`, `android/*.gradle.kts` |
 | Commit kandidat | `31343b3` — `feat(week14): add beta candidate with Crashlytics and Analytics telemetry` pada branch `feat/week14-deployment-monitoring` (dibuat dari `origin/develop` = `cd78a1c`); `1d09570` = SHA artefak final hasil build parity | `git log` |
 | Pipeline | `.github/workflows/flutter-ci.yml` (diarahkan ke `14-week-14-deployment-monitoring`) dan `.github/workflows/android-beta.yml` (`workflow_dispatch`) | file workflow di root repository |
+| Rilis | PR #17 `feat/week14-deployment-monitoring` → `develop` = merge `f5878e8`; PR #18 `develop` → `main` = merge `e032cc9`; run CI `main` [46989457479](https://github.com/Raditya-Z/244107020144-mobile-course/actions/runs/46989457479) **success** (8 m 43 d, 3 Des 2026 05:53–06:02 WIB: format, `analyze --fatal-infos`, `flutter test --coverage`, `build apk --release`, `build appbundle --release` semua lulus); tag anotasi `v1.2.0` (objek `bcff87d`) menunjuk `e032cc9` | `git log --oneline origin/main`, `git ls-remote --tags origin`, API `actions/runs` |
+| GitHub Release | [v1.2.0 — Week 14: Deployment & Monitoring (beta candidate)](https://github.com/Raditya-Z/244107020144-mobile-course/releases/tag/v1.2.0), status **prerelease** (artefak debug-key signed dan distribusi satu perangkat uji), diterbitkan 3 Des 2026 06:18 WIB, tanpa lampiran biner (AAB 53 MB melewati batas unggah 25 MB per berkas; APK-nya bertanda debug key) | API `repos/…/releases/tags/v1.2.0` |
 
 Build memakai debug key karena `BETA_KEYSTORE_PATH` dan tiga variabel signing
 lainnya tidak diisi di mesin lokal maupun runner. Artefak tetap bisa diinstal di
 perangkat uji; konsekuensinya dicatat pada bagian temuan.
+
+Tag `v1.2.0` dibuat pukul 05:54 WIB, beberapa menit sebelum run CI `main`
+selesai pada 06:02 WIB. Run-nya hijau, jadi tag tetap menunjuk commit yang
+lolos pipeline, tetapi urutannya tidak ideal: seharusnya CI `main` hijau
+terlebih dahulu, baru tag dinaikkan.
 
 ### Catatan rilis 1.2.0+3
 
@@ -237,8 +244,11 @@ bagian 2–5.
      di laporan non-Realtime, dan menambahkan langkah "cek respons `204` pada
      `FA-SVC`" ke daftar periksa rilis karena kegagalan unggah tidak tampak di
      aplikasi.
-2. Buka PR `feat/week14-deployment-monitoring` → `develop`, catat tautan run CI
-   yang hijau di bagian 1, lalu (setelah merge) naikkan tag rilis berikutnya.
+2. **Selesai pada 3 Desember 2026.** PR #17 `feat/week14-deployment-monitoring`
+   → `develop` (`f5878e8`) dan PR #18 `develop` → `main` (`e032cc9`) sudah
+   di-merge, run CI `main` 46989457479 berkesimpulan `success`, tag anotasi
+   `v1.2.0` menunjuk commit rilis `e032cc9`, dan GitHub Release `v1.2.0`
+   diterbitkan sebagai prerelease. Nilai lengkapnya ada di bagian 1.
 3. Jalankan `android-beta.yml` lewat `workflow_dispatch` setelah secret
    `FIREBASE_CI_TOKEN`, `FIREBASE_APP_ID`, `BETA_TESTER_GROUP`, dan
    `BETA_KEYSTORE_*` diisi; simpan tautan artefak `beta-aab` sebagai bukti
