@@ -124,12 +124,14 @@ panjang jawaban, bukan teks pengguna.
   `screenshots/10-crashlytics-nonfatal-detail.png`. Nilai, waktu, stack trace,
   dan custom key dicatat di
   [`docs/firebase-dashboard-evidence.md`](docs/firebase-dashboard-evidence.md).
-  Bukti nama event `beta_*` di laporan Analytics **belum** diperoleh: iframe
-  laporan GA4 tidak ter-render pada viewport Browser bawaan, laporan GA4
-  standar masih kosong (custom event dapat tertahan ±24 jam), dan Realtime
-  menampilkan 0 active users karena event sudah berumur lebih dari 30 menit.
-  Jalur berikutnya adalah DebugView dengan perangkat uji terhubung. Status ini
-  tidak ditulis sebagai bukti yang sudah ada.
+  Bukti nama event `beta_*` di laporan Analytics **belum** diperoleh:
+  `screenshots/11-analytics-events.png` hanya menampilkan judul laporan GA4
+  dengan grafik kosong (tabel event tidak dirender pada viewport Browser
+  bawaan), laporan GA4 standar masih kosong (custom event dapat tertahan ±24
+  jam), dan Realtime menampilkan 0 active users karena event sudah berumur
+  lebih dari 30 menit. Jalur berikutnya adalah DebugView (`12-analytics-
+  debugview.png`) dengan perangkat uji terhubung. Status ini tidak ditulis
+  sebagai bukti yang sudah ada.
 - Data agregat (crash-free sessions, jumlah terdampak, versi) dipakai sebagai
   sinyal, bukan bukti tunggal; setiap temuan dicocokkan dengan stack trace dan
   langkah reproduksi sebelum kesimpulan ditulis.

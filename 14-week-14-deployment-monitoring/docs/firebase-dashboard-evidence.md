@@ -79,6 +79,7 @@ Tangkapan layar dashboard Crashlytics sudah diambil dan tersimpan:
 | --- | --- |
 | `screenshots/09-crashlytics-issues.png` | Daftar 2 issue terbuka (Crash `f2.run` + Non-fatal `_BetaDiagnosticsPageState._recordNonFatalError`) dengan kolom versi `1.2.0` |
 | `screenshots/10-crashlytics-nonfatal-detail.png` | Detail issue non-fatal: waktu `Dec 3, 2026, 12:43:35 AM` dan stack trace `beta_diagnostics_page.dart:41` |
+| `screenshots/11-analytics-events.png` | Halaman Analytics → Events (laporan GA4 "Events: Event name", rentang Last 28 days Nov 5 – Dec 2, 2026). Yang terlihat hanya judul laporan dan grafik kosong — tabel nama event tidak dirender, jadi berkas ini adalah bukti percobaan, **bukan** bukti event `beta_*` |
 
 Status verifikasi event Analytics (dicatat apa adanya, belum terverifikasi):
 
@@ -88,7 +89,6 @@ Status verifikasi event Analytics (dicatat apa adanya, belum terverifikasi):
 | Laporan GA4 "Events: Event name" (Last 28 days) | halaman terbuka tetapi area report kosong; laporan standar GA4 untuk custom event memang bisa tertahan hingga ±24 jam setelah event pertama |
 | Laporan GA4 "Realtime overview" | ter-render, menunjukkan **Active users in last 30 minutes = 0** — wajar, event beta dikirim 00:31–00:48 dan diperiksa ±01:30, sudah keluar jendela 30 menit |
 | Firebase **DebugView** | belum dijalankan; butuh perangkat uji terhubung (saat pemeriksaan terakhir `adb devices` kosong) |
-
 Yang sudah terbukti untuk Analytics tetap: SDK aktif pada build release (logcat
 `FA: App measurement initialized`), event dikirim dengan parameter bersih
 (`sanitizeEventParameters()` + test), dan halaman Diagnostik Beta menampilkan
@@ -98,6 +98,6 @@ dashboard.
 Rencana pengisian bukti Analytics: sambungkan perangkat uji → `adb shell setprop
 debug.firebase.analytics.app com.example.campus_notify` → buka aplikasi dan picu
 event `beta_telemetry_verified` → potret DebugView sebagai
-`screenshots/11-analytics-events.png` → matikan properti debug tersebut.
-Berkas `11-analytics-events.png` belum ada, jadi tidak diklaim.
+`screenshots/12-analytics-debugview.png`. Berkas itu belum ada, jadi tampilan
+nama event di dashboard belum diklaim terverifikasi.
 
