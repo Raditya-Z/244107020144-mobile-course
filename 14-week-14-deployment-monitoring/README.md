@@ -130,12 +130,12 @@ panjang jawaban, bukan teks pengguna.
   bawaan) dan Realtime overview tetap "No data available" walau dibuka ±2
   menit setelah event dikirim. Penyebabnya sudah dipastikan dan bukan kode
   aplikasi: stream Android GA4 (`16047982514`) berstatus "No data received in
-  past 48 hours" karena unggah Analytics dari Play Services di jaringan
-  perangkat uji selalu `net::ERR_CONNECTION_REFUSED`, padahal host yang sama
-  terbuka dari Chrome di HP yang sama (`docs/telemetry-logcat-evidence.md` §6).
-  Langkah berikutnya adalah mengulang pengiriman di jaringan lain, bukan
-  membuat screenshot pengganti. Status ini tidak ditulis sebagai bukti yang
-  sudah ada.
+  past 48 hours" karena unggah Analytics dari Play Services pada perangkat uji
+  selalu `net::ERR_CONNECTION_REFUSED`, di Wi‑Fi maupun LTE, padahal host yang
+  sama terbuka dari Chrome di HP yang sama (`docs/telemetry-logcat-evidence.md`
+  §6). Langkah berikutnya adalah mengulang pada perangkat yang unggahnya
+  berhasil, bukan membuat screenshot pengganti. Status ini tidak ditulis sebagai
+  bukti yang sudah ada.
 - Data agregat (crash-free sessions, jumlah terdampak, versi) dipakai sebagai
   sinyal, bukan bukti tunggal; setiap temuan dicocokkan dengan stack trace dan
   langkah reproduksi sebelum kesimpulan ditulis.

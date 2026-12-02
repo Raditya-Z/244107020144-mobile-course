@@ -68,7 +68,7 @@ Dikirim lewat tombol **Crash fatal (perangkat uji saja)** (`crashlytics.crash()`
 Parameter setiap event dilewatkan `sanitizeEventParameters()` lebih dulu, jadi
 judul catatan dan isi percakapan AI tidak ikut terkirim.
 
-## 6. Unggah Analytics gagal di jalur jaringan Play Services
+## 6. Unggah Analytics ditolak pada jalur Play Services perangkat uji
 
 Pemeriksaan ulang pada 3 Desember 2026 pukul 04:31–04:37 WIB, setelah properti
 GA4 dibuka (`Admin → Data streams`). Prop `debug.firebase.analytics.app` sudah
@@ -87,14 +87,22 @@ dikosongkan supaya event masuk data produksi, bukan DebugView.
 ```
 
 Event benar-benar dibuat oleh SDK, tetapi batch unggahnya ditolak koneksi sebelum
-sampai ke Google. Percobaan yang sudah dilakukan: menghapus prop debug,
-`force-stop` aplikasi, `force-stop com.google.android.gms` agar resolusi DNS
-dimulai ulang, dan menunggu 45 detik — hasilnya sama pada tiga percobaan.
+sampai ke Google. Pemeriksaan yang sudah dilakukan:
 
-Pembandingnya, host unggah yang sama diuji dari browser Chrome di perangkat yang
-sama (`https://firebasemeasurement-pa.googleapis.com/`) dan menjawab normal dengan
-halaman `404. That's an error.` — jadi TCP/TLS ke host itu tersedia; yang gagal
-khusus jalur unggah `Cronet` milik Play Services di jaringan `Dheracya`.
+| Hipotesis | Uji | Hasil |
+| --- | --- | --- |
+| Event masuk mode debug sehingga tidak ke laporan produksi | `adb shell getprop debug.firebase.analytics.app` | kosong; `FA-SVC` mencatat event dengan `origin=app` pada data produksi |
+| Proses GMS menyimpan koneksi/resolusi yang rusak | `am force-stop com.google.android.gms` + `com.google.android.gms.unstable`, lalu kirim ulang | tetap `ERR_CONNECTION_REFUSED` |
+| Jaringan Wi‑Fi `Dheracya` memblokir host Analytics | `dumpsys connectivity` saat pengiriman: jaringan aktif `network{102} MOBILE[LTE] CONNECTED` | kegagalan yang sama terjadi di LTE, jadi bukan satu jaringan tertentu |
+| Host unggah tidak terjangkau perangkat | Chrome di perangkat uji membuka `https://firebasemeasurement-pa.googleapis.com/` | menjawab normal `404. That's an error.` — TCP/TLS tersedia |
+| Private DNS `dns.adguard.com` memblokir domain tracker | kueri DNS-over-TLS langsung ke `185.113.30.30:853` dan `2a10:50c0:6565::ad:853` | `rcode=0` dengan 8 alamat `172.217.11x.4` — tidak diblokir |
+| Hanya aplikasi ini | `FA-SVC` aplikasi sistem lain (`com.heytap.pictorial`) pada periode yang sama | `Network upload failed ... ERR_CONNECTION_REFUSED` juga — jadi seluruh unggah Analytics di perangkat ini gagal |
+
+Kesimpulannya: jalur unggah `Cronet` milik Google Play Services pada perangkat
+uji CPH2473 ini tidak bisa mengirim data Analytics di kondisi apa pun yang bisa
+diubah lewat adb (perubahan Private DNS ditolak `SecurityException:
+WRITE_SECURE_SETTINGS`). Build release-nya sendiri terbukti menghasilkan event;
+yang tidak bisa dibuktikan adalah tampilan nama event di dashboard.
 
 ## 7. Yang belum dibuktikan dari file ini
 

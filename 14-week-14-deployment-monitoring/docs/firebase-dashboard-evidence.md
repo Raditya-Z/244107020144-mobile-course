@@ -93,12 +93,18 @@ Status verifikasi event Analytics (dicatat apa adanya, **belum terverifikasi**):
 | Logcat `FA`/`FA-SVC` (Verbose) | event `beta_app_opened` dan `beta_telemetry_verified` tercatat dibuat SDK, tetapi unggahnya `net::ERR_CONNECTION_REFUSED` (lihat `telemetry-logcat-evidence.md` bagian 6) |
 
 Akar masalahnya bukan kode aplikasi. SDK aktif, `logEvent` terpanggil, dan
-parameter sudah disanitasi; yang putus adalah pengiriman batch dari Play Services
-di jaringan perangkat uji. Bukti pembanding: dari Chrome di HP yang sama,
-`https://firebasemeasurement-pa.googleapis.com/` menjawab normal (halaman 404
-Google), jadi host-nya terjangkau — hanya jalur unggah `Cronet` Play Services
-yang ditolak. Karena itu **tidak ada satu pun screenshot dashboard Analytics
-yang boleh diklaim sebagai bukti event `beta_*`**, dan berkas
+parameter sudah disanitasi; yang putus adalah pengiriman batch oleh Google Play
+Services pada perangkat uji — dan bukan karena satu jaringan: pengiriman gagal
+baik saat perangkat memakai Wi‑Fi `Dheracya` maupun saat jaringan aktifnya
+`MOBILE[LTE]` (dipastikan dari `dumpsys connectivity`). Resolver Private DNS
+`dns.adguard.com` juga terbukti tidak memblokir domain unggah (kueri DoT
+langsung mengembalikan 8 alamat, `rcode=0`), dan aplikasi sistem lain
+(`com.heytap.pictorial`) mengalami kegagalan yang sama, jadi ini kondisi
+Play Services di perangkat uji. Yang tidak bisa diubah lewat adb hanya
+mematikan Private DNS (`SecurityException: WRITE_SECURE_SETTINGS`).
+
+Karena itu **tidak ada satu pun screenshot dashboard Analytics yang boleh
+diklaim sebagai bukti event `beta_*`**, dan berkas
 `screenshots/11-analytics-events.png` tetap berstatus bukti percobaan.
 
 Yang tetap terbukti untuk Analytics: SDK aktif pada build release (logcat
@@ -107,11 +113,13 @@ Yang tetap terbukti untuk Analytics: SDK aktif pada build release (logcat
 konfirmasi pengiriman. Yang belum: nama event `beta_*` terlihat di laporan
 dashboard.
 
-Rencana pengisian bukti Analytics setelah penyebab jaringan beres: pindahkan
-perangkat uji ke jaringan lain (mis. data seluler, bukan Wi-Fi `Dheracya`) →
-buka aplikasi dan picu **Kirim event Analytics uji** → pastikan logcat
-`FA-SVC` tidak lagi menampilkan `Network upload failed` → potret
-GA4 **Realtime overview** pada tabel *Event count by Event name* sebagai
+Rencana pengisian bukti Analytics: perlu perangkat yang unggah Analytics dari
+Google Play Services-nya berhasil — perangkat uji lain, atau perangkat yang sama
+dengan Private DNS dimatikan dari Setelan (perubahan itu ditolak adb, jadi harus
+dilakukan pemilik perangkat). Setelah itu: pasang APK kandidat → picu **Kirim
+event Analytics uji** → pastikan logcat `FA-SVC` tidak lagi menampilkan
+`Network upload failed` → potret tabel *Event count by Event name* pada
+GA4 **Realtime overview** sebagai
 `screenshots/12-analytics-realtime-events.png`. Berkas itu belum ada, jadi
 tampilan nama event di dashboard belum diklaim terverifikasi.
 

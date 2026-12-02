@@ -161,9 +161,12 @@ lihat `docs/telemetry-logcat-evidence.md` §6 dan
   beta_telemetry_verified`), tetapi batch unggahnya selalu
   `net::ERR_CONNECTION_REFUSED`, termasuk setelah `com.google.android.gms`
   di-restart dan prop debug Analytics dikosongkan.
-- Host unggah yang sama terbuka dari Chrome di HP yang sama (halaman 404 Google),
-  jadi jaringan perangkat ke Google tidak masalah; yang gagal jalur unggah Play
-  Services.
+- Host unggah yang sama terbuka dari Chrome di HP yang sama (halaman 404 Google)
+  dan Private DNS `dns.adguard.com` terbukti tidak memblokir domain itu (kueri
+  DoT langsung `rcode=0`), jadi bukan DNS dan bukan satu jaringan tertentu —
+  kegagalan terjadi di Wi‑Fi maupun `MOBILE[LTE]`. Aplikasi sistem lain
+  (`com.heytap.pictorial`) gagal dengan cara yang sama, jadi ini kondisi unggah
+  Play Services pada perangkat uji.
 - GA4 "Realtime overview" dibuka ±2 menit setelah event dikirim dan tetap
   "No data available".
 
@@ -180,7 +183,7 @@ Bukti Crashlytics sudah lengkap secara visual: `screenshots/09-crashlytics-issue
 | 1 | Crashlytics Gradle plugin 2.9.9 gagal pada Gradle 9.3.1: `Execution failed for task ':app:uploadCrashlyticsMappingFileRelease' > groovy/util/XmlSlurper` | Build AAB release gagal total, kandidat tidak bisa dibuat | `docs/ai-log-analysis.md` §verifikasi | Naikkan ke `com.google.firebase.crashlytics` 3.0.8 di `android/settings.gradle.kts`; build AAB lulus |
 | 2 | `gen_snapshot` (android-x64-release) sempat diblokir kebijakan application control Windows pada percobaan build pertama | Build release gagal di tahap AOT | `docs/ai-log-analysis.md` §lingkungan | Diverifikasi bahwa binary berjalan normal lalu build diulang; lulus tanpa mengubah kebijakan sistem |
 | 3 | Build memakai debug key karena keystore beta tidak dikonfigurasi | Artefak tidak cocok untuk Play Store; hanya sah untuk uji internal | `android/app/build.gradle.kts` (fallback `signingConfigs.findByName("beta") ?: debug`) | Sebelum upload Play: isi `BETA_KEYSTORE_*` dan jalankan `android-beta.yml` |
-| 4 | Unggah Google Analytics dari Play Services pada perangkat uji selalu `net::ERR_CONNECTION_REFUSED` sehingga nama event `beta_*` tidak muncul di laporan GA4 (stream Android `16047982514` = "No data received in past 48 hours"), padahal host yang sama terbuka dari Chrome di HP yang sama | Bukti distribusi belum 100 % lengkap: crash terverifikasi di dashboard, event Analytics belum | `docs/telemetry-logcat-evidence.md` §6, `docs/firebase-dashboard-evidence.md` §5 | Pindahkan perangkat uji ke jaringan lain (data seluler), picu ulang event, pastikan `FA-SVC` tidak lagi `Network upload failed`, lalu potret GA4 Realtime ke `screenshots/12-analytics-realtime-events.png`. Tidak dibuat screenshot pengganti/edited |
+| 4 | Unggah Google Analytics dari Play Services pada perangkat uji selalu `net::ERR_CONNECTION_REFUSED` di Wi‑Fi maupun LTE sehingga nama event `beta_*` tidak muncul di laporan GA4 (stream Android `16047982514` = "No data received in past 48 hours"), padahal host yang sama terbuka dari Chrome di HP yang sama dan DNS-nya tidak diblokir | Bukti distribusi belum 100 % lengkap: crash terverifikasi di dashboard, event Analytics belum | `docs/telemetry-logcat-evidence.md` §6, `docs/firebase-dashboard-evidence.md` §5 | Perlu perangkat yang unggah Analytics-nya berhasil (uji lain, atau Private DNS dimatikan manual dari Setelan karena adb menolaknya), lalu potret GA4 Realtime ke `screenshots/12-analytics-realtime-events.png`. Tidak dibuat screenshot pengganti/edited |
 | 5 | Plugin Firebase memicu warning Kotlin Gradle Plugin lama saat `android.builtInKotlin=false` | Tidak memengaruhi hasil build; peringatan saja | `docs/ai-log-analysis.md` | Dibiarkan; ditindaklanjuti bila Flutter menaikkan baseline KGP |
 | 6 | Parameter telemetry berpotensi membawa teks pengguna | Risiko bocornya data pribadi ke Analytics | `test/beta_telemetry_test.dart` | Semua event lewat `sanitizeEventParameters()`; test menolak email, nomor telepon, NIK, dan string panjang |
 
@@ -216,11 +219,13 @@ bagian 2–5.
    `screenshots/11-analytics-events.png` baru menunjukkan judul laporan GA4
    dengan grafik kosong (tabel nama event tidak dirender), jadi belum dihitung
    sebagai bukti. Hambatannya sudah dipastikan bukan kode: unggah Analytics dari
-   Play Services di jaringan uji `Dheracya` mengembalikan
-   `net::ERR_CONNECTION_REFUSED` (`docs/telemetry-logcat-evidence.md` §6).
-   Langkah berikutnya: pindahkan perangkat uji ke jaringan lain (mis. data
-   seluler), picu **Kirim event Analytics uji** dari halaman Diagnostik Beta,
-   pastikan logcat `FA-SVC` tidak lagi menampilkan `Network upload failed`, lalu
+   Play Services pada perangkat uji mengembalikan `net::ERR_CONNECTION_REFUSED`
+   baik di Wi‑Fi maupun LTE (`docs/telemetry-logcat-evidence.md` §6).
+   Langkah berikutnya: pakai perangkat yang unggah Analytics-nya berhasil —
+   perangkat uji lain, atau perangkat yang sama setelah Private DNS dimatikan
+   dari Setelan (adb menolakannya) — picu **Kirim event Analytics uji** dari
+   halaman Diagnostik Beta, pastikan logcat `FA-SVC` tidak lagi menampilkan
+   `Network upload failed`, lalu
    potret tabel *Event count by Event name* pada GA4 Realtime overview sebagai
    `screenshots/12-analytics-realtime-events.png`. Prop
    `debug.firebase.analytics.app` sengaja dibiarkan kosong agar yang dibuktikan
