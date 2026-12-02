@@ -73,21 +73,31 @@ versionCode yang berbeda, jadi angka ini tidak dibandingkan langsung dengan AAB.
 
 ## 5. Analytics
 
-Verifikasi event `beta_*` pada laporan Analytics (iframe
-`analytics.google.com`) **belum selesai**: saat halaman dibuka, panel Browser di
-aplikasi desktop sedang tidak terlihat sehingga laporan GA tidak sempat dirender,
-dan hanya kerangka "Events / View more in Google Analytics" yang muncul.
+Tangkapan layar dashboard Crashlytics sudah diambil dan tersimpan:
 
-Status bukti Analytics saat ini:
+| Berkas | Isi |
+| --- | --- |
+| `screenshots/09-crashlytics-issues.png` | Daftar 2 issue terbuka (Crash `f2.run` + Non-fatal `_BetaDiagnosticsPageState._recordNonFatalError`) dengan kolom versi `1.2.0` |
+| `screenshots/10-crashlytics-nonfatal-detail.png` | Detail issue non-fatal: waktu `Dec 3, 2026, 12:43:35 AM` dan stack trace `beta_diagnostics_page.dart:41` |
 
-| Bukti | Status | Sumber |
-| --- | --- | --- |
-| SDK Analytics aktif pada build release | terverifikasi | logcat `FA: App measurement initialized, version: 194006` |
-| Event dikirim tanpa parameter sensitif | terverifikasi | `test/beta_telemetry_test.dart`, `test/chat_screen_test.dart`, `sanitizeEventParameters()` |
-| Event muncul di laporan Analytics dashboard | belum terverifikasi | menunggu halaman Analytics ter-render (butuh panel Browser terlihat) |
+Status verifikasi event Analytics (dicatat apa adanya, belum terverifikasi):
 
-Tangkapan layar yang akan disimpan setelah panel Browser dibuka:
-`screenshots/09-crashlytics-issues.png`,
-`screenshots/10-crashlytics-nonfatal-detail.png`,
-`screenshots/11-analytics-events.png`. Nilai pada bagian 1–3 sudah dicatat dari
-dashboard, jadi bagian ini hanya tinggal dibuktikan secara visual.
+| Percobaan | Hasil |
+| --- | --- |
+| Halaman Analytics → Events di Firebase console | laporan GA4 dimuat dalam iframe `analytics.google.com`; pada viewport Browser bawaan (696×473) iframe hanya 640×341 dan tabel event tidak dirender |
+| Laporan GA4 "Events: Event name" (Last 28 days) | halaman terbuka tetapi area report kosong; laporan standar GA4 untuk custom event memang bisa tertahan hingga ±24 jam setelah event pertama |
+| Laporan GA4 "Realtime overview" | ter-render, menunjukkan **Active users in last 30 minutes = 0** — wajar, event beta dikirim 00:31–00:48 dan diperiksa ±01:30, sudah keluar jendela 30 menit |
+| Firebase **DebugView** | belum dijalankan; butuh perangkat uji terhubung (saat pemeriksaan terakhir `adb devices` kosong) |
+
+Yang sudah terbukti untuk Analytics tetap: SDK aktif pada build release (logcat
+`FA: App measurement initialized`), event dikirim dengan parameter bersih
+(`sanitizeEventParameters()` + test), dan halaman Diagnostik Beta menampilkan
+konfirmasi pengiriman. Yang belum: nama event `beta_*` terlihat di laporan
+dashboard.
+
+Rencana pengisian bukti Analytics: sambungkan perangkat uji → `adb shell setprop
+debug.firebase.analytics.app com.example.campus_notify` → buka aplikasi dan picu
+event `beta_telemetry_verified` → potret DebugView sebagai
+`screenshots/11-analytics-events.png` → matikan properti debug tersebut.
+Berkas `11-analytics-events.png` belum ada, jadi tidak diklaim.
+

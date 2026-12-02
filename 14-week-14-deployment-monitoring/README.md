@@ -119,12 +119,17 @@ panjang jawaban, bukan teks pengguna.
   release diunggah pada siklus hidup berikutnya sehingga verifikasi dilakukan
   dengan mengirim error, menutup aplikasi, lalu membukanya kembali.
 - Kedua laporan uji sudah terlihat di dashboard Crashlytics dengan versi
-  `1.2.0 (2003)` pada Oppo CPH2473 / Android 14 — tabel nilai, waktu, stack
-  trace, dan custom key dicatat di
+  `1.2.0 (2003)` pada Oppo CPH2473 / Android 14, dan difoto sebagai
+  `screenshots/09-crashlytics-issues.png` serta
+  `screenshots/10-crashlytics-nonfatal-detail.png`. Nilai, waktu, stack trace,
+  dan custom key dicatat di
   [`docs/firebase-dashboard-evidence.md`](docs/firebase-dashboard-evidence.md).
-  Laporan event Analytics masih menunggu tangkapan layar (butuh panel Browser
-  terlihat agar iframe laporan GA dirender); status ini tidak ditulis sebagai
-  bukti yang sudah ada.
+  Bukti nama event `beta_*` di laporan Analytics **belum** diperoleh: iframe
+  laporan GA4 tidak ter-render pada viewport Browser bawaan, laporan GA4
+  standar masih kosong (custom event dapat tertahan ±24 jam), dan Realtime
+  menampilkan 0 active users karena event sudah berumur lebih dari 30 menit.
+  Jalur berikutnya adalah DebugView dengan perangkat uji terhubung. Status ini
+  tidak ditulis sebagai bukti yang sudah ada.
 - Data agregat (crash-free sessions, jumlah terdampak, versi) dipakai sebagai
   sinyal, bukan bukti tunggal; setiap temuan dicocokkan dengan stack trace dan
   langkah reproduksi sebelum kesimpulan ditulis.

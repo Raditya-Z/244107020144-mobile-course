@@ -148,14 +148,18 @@ Dari dashboard (dibuka 3 Desember 2026 ±01:00 WIB, nilai lengkap di
 - Stack trace, keys, dan event summary tidak memuat email, NIM, nomor telepon,
   token, atau payload login.
 
-Belum terverifikasi: laporan event **Analytics**. Halaman Analytics memuat
-laporan GA di dalam iframe yang tidak ter-render saat panel Browser tidak
-terlihat, jadi tangkapan layar `beta_*` di laporan Events masih menunggu
-(bagian 8). Untuk sisi pengiriman, event sudah terbukti: SDK Analytics aktif dan
-parameter lolos `sanitizeEventParameters()` (logcat + test).
+Masih belum terverifikasi: nama event `beta_*` terlihat di **laporan Analytics
+dashboard**. Sudah dicoba lewat kartu Events di Firebase console (iframe GA4
+tidak dirender pada viewport Browser bawaan), laporan GA4 "Events: Event name"
+(area report kosong; custom event GA4 bisa tertahan ±24 jam), dan "Realtime
+overview" (ter-render, Active users last 30 minutes = 0 — event dikirim
+00:31–00:48, diperiksa ±01:30 sehingga sudah keluar jendela 30 menit). Jalur
+berikutnya adalah DebugView, yang membutuhkan perangkat uji terhubung. Status
+rinci per percobaan ada di `docs/firebase-dashboard-evidence.md` §5.
 
-HTTP 200 pada endpoint Crashlytics dan munculnya issue di dashboard sekarang
-saling mengonfirmasi; keduanya tetap bukan bukti tampilan Analytics.
+Bukti Crashlytics sudah lengkap secara visual: `screenshots/09-crashlytics-issues.png`
+(2 issue) dan `screenshots/10-crashlytics-nonfatal-detail.png` (stack trace
+`beta_diagnostics_page.dart:41`).
 
 ## 6. Temuan dan dampak
 
@@ -164,7 +168,7 @@ saling mengonfirmasi; keduanya tetap bukan bukti tampilan Analytics.
 | 1 | Crashlytics Gradle plugin 2.9.9 gagal pada Gradle 9.3.1: `Execution failed for task ':app:uploadCrashlyticsMappingFileRelease' > groovy/util/XmlSlurper` | Build AAB release gagal total, kandidat tidak bisa dibuat | `docs/ai-log-analysis.md` §verifikasi | Naikkan ke `com.google.firebase.crashlytics` 3.0.8 di `android/settings.gradle.kts`; build AAB lulus |
 | 2 | `gen_snapshot` (android-x64-release) sempat diblokir kebijakan application control Windows pada percobaan build pertama | Build release gagal di tahap AOT | `docs/ai-log-analysis.md` §lingkungan | Diverifikasi bahwa binary berjalan normal lalu build diulang; lulus tanpa mengubah kebijakan sistem |
 | 3 | Build memakai debug key karena keystore beta tidak dikonfigurasi | Artefak tidak cocok untuk Play Store; hanya sah untuk uji internal | `android/app/build.gradle.kts` (fallback `signingConfigs.findByName("beta") ?: debug`) | Sebelum upload Play: isi `BETA_KEYSTORE_*` dan jalankan `android-beta.yml` |
-| 4 | Dashboard Crashlytics sudah menampilkan kedua issue uji, tetapi laporan event Analytics belum sempat diambil (iframe GA tidak ter-render saat panel Browser tidak terlihat) | Bukti distribusi belum 100 % lengkap: crash terverifikasi, event dashboard belum | `docs/firebase-dashboard-evidence.md` §5 | Buka laporan Analytics saat panel Browser terlihat, simpan `screenshots/11-analytics-events.png`, lalu perbarui bagian 5 |
+| 4 | Nama event Analytics `beta_*` belum terlihat di laporan dashboard (kartu Events Firebase tidak merender iframe GA4 pada viewport Browser bawaan, laporan GA4 standar masih kosong, Realtime 0 karena event sudah berumur > 30 menit) dan perangkat uji sedang tidak terhubung untuk DebugView | Bukti distribusi belum 100 % lengkap: crash terverifikasi, event dashboard belum | `docs/firebase-dashboard-evidence.md` §5 | Sambungkan perangkat uji → nyalakan `debug.firebase.analytics.app` → picu event → potret DebugView ke `screenshots/11-analytics-events.png` → matikan properti debug |
 | 5 | Plugin Firebase memicu warning Kotlin Gradle Plugin lama saat `android.builtInKotlin=false` | Tidak memengaruhi hasil build; peringatan saja | `docs/ai-log-analysis.md` | Dibiarkan; ditindaklanjuti bila Flutter menaikkan baseline KGP |
 | 6 | Parameter telemetry berpotensi membawa teks pengguna | Risiko bocornya data pribadi ke Analytics | `test/beta_telemetry_test.dart` | Semua event lewat `sanitizeEventParameters()`; test menolak email, nomor telepon, NIK, dan string panjang |
 
@@ -181,7 +185,7 @@ terbukti muncul di dashboard Crashlytics dengan versi/build yang benar
 `1.2.0 (2003)` pada perangkat Oppo CPH2473 / Android 14.
 
 **Yang menahan perluasan distribusi** (menambah tester atau naik track):
-belum ada bukti visual laporan event Analytics, dan artefak masih ditandatangani
+belum ada bukti nama event di laporan Analytics, dan artefak masih ditandatangani
 debug key sehingga tidak akan diterima Play Console. Keduanya syarat pada
 refleksi README ("bukti apa yang diperlukan sebelum memperluas distribusi").
 
@@ -192,13 +196,14 @@ bagian 2–5.
 
 ## 8. Langkah berikutnya
 
-1. Dashboard Crashlytics **sudah terverifikasi** (2 issue, `1.2.0 (2003)`,
-   Oppo CPH2473 / Android 14 — nilai lengkap di
-   `docs/firebase-dashboard-evidence.md`). Tersisa satu bukti visual: buka panel
-   Browser agar iframe laporan Analytics ter-render, lalu simpan
-   `screenshots/09-crashlytics-issues.png`,
-   `screenshots/10-crashlytics-nonfatal-detail.png`, dan
-   `screenshots/11-analytics-events.png` dan tandai bagian 5 sebagai terverifikasi.
+1. Dashboard Crashlytics **terverifikasi dan sudah difoto**: 2 issue
+   `1.2.0 (2003)` dari Oppo CPH2473 / Android 14
+   (`screenshots/09-crashlytics-issues.png`,
+   `screenshots/10-crashlytics-nonfatal-detail.png`, nilai lengkap di
+   `docs/firebase-dashboard-evidence.md`). Tersisa bukti event Analytics:
+   sambungkan perangkat uji, nyalakan `debug.firebase.analytics.app`, picu event
+   dari halaman Diagnostik Beta, potret DebugView sebagai
+   `screenshots/11-analytics-events.png`, lalu matikan properti debug itu.
 2. Buka PR `feat/week14-deployment-monitoring` → `develop`, catat tautan run CI
    yang hijau di bagian 1, lalu (setelah merge) naikkan tag rilis berikutnya.
 3. Jalankan `android-beta.yml` lewat `workflow_dispatch` setelah secret
