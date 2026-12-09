@@ -24,7 +24,7 @@ Tiga jalur bukti yang dipakai:
    (`shared_prefs/`, `databases/`, `cache/`) apa adanya, tanpa root.
 2. **Statis dari APK release** — `grep -a` pada `lib/arm64-v8a/libapp.so` dan
    `aapt2 dump` pada manifest; mewakili artefak yang benar-benar dirilis.
-3. **Tangkapan layar perangkat** di `screenshots/` (02–05).
+3. **Tangkapan layar perangkat** di `screenshots/` (02–08).
 
 ## 2. Ringkasan temuan
 
@@ -180,10 +180,33 @@ Ringkasan pemeriksaan akhir:
 | --- | --- | --- | --- |
 | SEC-001 | `AuthRepositoryImpl` memakai `_opaqueToken()` (`Random.secure()`, 32 byte → 64 heksadesimal); email tidak lagi masuk ke token | `test/auth_token_security_test.dart` (3 test: pola opaque, tanpa `@`, dua login berbeda, refresh bukan pola lama) | `grep -a -c "mock-access-for" libapp.so` pada APK release **= 0** (sebelum: 1) |
 | SEC-002 | `TokenStore.clear()` menghapus hanya `access_token` dan `refresh_token`, bukan `deleteAll()` | `test/token_store_clear_test.dart` (kunci `ai_api_key` tetap ada) | Logout pada perangkat: `FlutterSecureStorage.xml` hanya menyisakan `ai_api_key`; setelah login ulang halaman Pengaturan AI masih menampilkan `Kunci tersimpan: ••••1234` ([`screenshots/06-ai-key-survives-logout.png`](../screenshots/06-ai-key-survives-logout.png)) |
-| SEC-003 | `lib/core/safe_logging.dart`: `debugLog()` hanya menulis saat `kDebugMode`; payload FCM dicatat sebagai `payload_fields=<jumlah>` lewat `describeFcmPayload()`, route log memakai `uri.path` yang sudah divalidasi, payload klik hanya `runtimeType` | `test/safe_logging_test.dart` (nilai payload tidak pernah muncul di string log) | Tidak ada lagi interpolasi `message.data`/payload mentah di kode; verifikasi logcat build release diulang pada Fase 5 |
+| SEC-003 | `lib/core/safe_logging.dart`: `debugLog()` hanya menulis saat `kDebugMode`; payload FCM dicatat sebagai `payload_fields=<jumlah>` lewat `describeFcmPayload()`, route log memakai `uri.path` yang sudah divalidasi, payload klik hanya `runtimeType` | `test/safe_logging_test.dart` (nilai payload tidak pernah muncul di string log) | Runtime build release (Fase 5): `adb logcat -d -s flutter:V` kosong dan `grep` string payload/route di logcat = 0 setelah alur catatan dijalankan |
 | SEC-004 | `AndroidManifest.xml`: `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules=@xml/data_extraction_rules`; berkas aturan mengecualikan `database`, `sharedpref`, `file`, `external` dari cloud backup dan device transfer | `test/android_manifest_security_test.dart` | Atribut terverifikasi pada APK hasil build (tabel di atas) dan pada APK debug terpasang |
 | SEC-005 | Workflow baru `.github/workflows/week15-secure-ci.yml` membangun dengan `--obfuscate --split-debug-info=build/debug-info` dan mengunggah simbol sebagai artefak `week15-debug-symbols` | `test/android_manifest_security_test.dart` (grep workflow) | `grep -a -c "NotesPage" libapp.so` pada APK release **= 0** (sebelum: 1); simbol hanya ada di `build/debug-info/` |
 | SEC-007 | `lib/core/file_cleanup.dart` (`deleteFileQuietly`) dipanggil tepat setelah byte WAV dibaca di `_stop()` | `test/file_cleanup_test.dart` (berkas terhapus; path kosong/hilang tidak melempar error) | Rekam 2 detik lalu berhenti: `run-as ... ls cache` kosong setelah dua siklus rekam; berkas lama sebelum perbaikan (332.204 dan 64.044 byte) dihapus manual sebelum uji ulang |
+
+### Fase 5 — verifikasi runtime build rilis terobfuskasi
+
+APK hasil build Fase 4 (`--obfuscate --split-debug-info=build/debug-info`,
+18,4 MB, dokumentasi simbol di `build/debug-info/app.android-arm64.symbols`)
+dipasang menimpa build debug dengan `adb install -r`. Pemasangan berhasil:
+`versionName=1.2.0`, `versionCode=3`, `lastUpdateTime=2026-12-09 22:07:12`
+(data aplikasi sebelumnya tetap utuh).
+
+| Pemeriksaan runtime | Hasil |
+| --- | --- |
+| Aplikasi terbuka | Layar "Login berhasil" tampil normal; tidak ada crash di logcat |
+| Halaman Diagnostik Beta | `Mode build: release`, versi 1.2.0, build number 3 ([`screenshots/07-release-build-diagnostics.png`](../screenshots/07-release-build-diagnostics.png)) |
+| Alur catatan | Buka Catatan, simpan judul uji `UjiRilisW15`, catatan muncul di daftar ([`screenshots/08-notes-flow-release.png`](../screenshots/08-notes-flow-release.png)) |
+| `run-as` pada APK release | Ditolak: `run-as: package not debuggable: com.example.campus_notify` |
+| Logcat selama alur | `adb logcat -c` sebelum alur; setelah alur `adb logcat -d -s flutter:V` kosong dan `grep -c "Data FCM\|Payload klik\|Route valid\|Pesan background diterima"` = **0** |
+
+Catatan: tidak ada pesan FCM nyata yang dikirim selama uji release karena
+proyek Firebase tidak bisa diakses dari sini (`google-services.json` hanya
+salinan lokal, di-ignore Git). Yang dibuktikan runtime adalah tidak ada satu
+pun jalur `debugPrint` yang menulis ke logcat pada build release; pada build
+debug, baris-baris tersebut muncul seperti didokumentasikan di bagian 3
+(SEC-003).
 
 Catatan jujur:
 
