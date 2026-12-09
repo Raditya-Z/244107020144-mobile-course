@@ -1,0 +1,52 @@
+name: Week 15 Secure CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - '15-week-15-secure-mobile-development/**'
+      - '.github/workflows/week15-secure-ci.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - '15-week-15-secure-mobile-development/**'
+      - '.github/workflows/week15-secure-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 15-week-15-secure-mobile-development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test --coverage
+      # SEC-005: artefak rilis di-obfuscate; simbol dipisah agar stack trace
+      # masih dapat dibaca lewat berkas debug-info (tidak masuk repo).
+      - run: flutter build apk --release --obfuscate --split-debug-info=build/debug-info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week15-release-apk
+          path: 15-week-15-secure-mobile-development/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: week15-debug-symbols
+          path: 15-week-15-secure-mobile-development/build/debug-info/
+          if-no-files-found: error
+          retention-days: 30

@@ -11,6 +11,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'router.dart';
 import 'messaging/push_service.dart';
+import 'core/safe_logging.dart';
 import 'data/api_client.dart';
 import 'providers/auth_provider.dart';
 import 'telemetry/beta_telemetry.dart';
@@ -21,9 +22,8 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // iOS: tidak memerlukan isolate terpisah, tetap tidak boleh mengubah UI.
   await Firebase.initializeApp();
 
-  debugPrint('Pesan background diterima: ${message.messageId}');
-
-  debugPrint('Data: ${message.data}');
+  debugLog('Pesan background diterima: id=${message.messageId}');
+  debugLog('Data: ${describeFcmPayload(message.data)}');
 }
 
 Future<void> main() async {
@@ -89,7 +89,7 @@ class _MyAppState extends ConsumerState<MyApp> {
         ),
         go: (route) {
           if (!mounted) return;
-          debugPrint('Navigasi ke route: $route');
+          debugLog('Navigasi ke route: $route');
 
           ref.read(routerProvider).go(route);
         },
@@ -98,7 +98,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       try {
         await _pushService!.init();
       } catch (error) {
-        debugPrint('Inisialisasi push gagal: ${error.runtimeType}');
+        debugLog('Inisialisasi push gagal: ${error.runtimeType}');
       }
     });
   }

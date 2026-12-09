@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../core/safe_logging.dart';
 import '../routes.dart';
 
 class PushService {
@@ -55,8 +56,8 @@ class PushService {
     if (_disposed) return;
     _subscriptions.add(
       FirebaseMessaging.onMessage.listen((message) {
-        debugPrint('Pesan foreground diterima');
-        debugPrint('Data FCM: ${message.data}');
+        debugLog('Pesan foreground diterima');
+        debugLog('Data FCM: ${describeFcmPayload(message.data)}');
 
         unawaited(_guard(() => _show(message)));
       }),
@@ -72,7 +73,7 @@ class PushService {
           unawaited(_guard(() => _postToken(token)));
         },
         onError: (Object error) {
-          debugPrint('FCM token refresh gagal: ${error.runtimeType}');
+          debugLog('FCM token refresh gagal: ${error.runtimeType}');
         },
       ),
     );
@@ -155,10 +156,10 @@ class PushService {
   }
 
   void _open(Object? value) {
-    debugPrint('Payload klik notifikasi: $value');
+    debugLog('Payload klik notifikasi: ${value.runtimeType}');
 
     if (_disposed || value is! String) {
-      debugPrint('Navigasi dibatalkan: payload bukan String');
+      debugLog('Navigasi dibatalkan: payload bukan String');
       return;
     }
 
@@ -170,11 +171,11 @@ class PushService {
         !(uri.path == '/' ||
             uri.path == '/login' ||
             RegExp(r'^/pengumuman/[^/]+$').hasMatch(uri.path))) {
-      debugPrint('Navigasi dibatalkan: route tidak valid');
+      debugLog('Navigasi dibatalkan: route tidak valid');
       return;
     }
 
-    debugPrint('Route valid, navigasi ke: $value');
+    debugLog('Route valid, navigasi ke: ${uri.path}');
 
     go(value);
   }
@@ -187,7 +188,7 @@ class PushService {
       await operation();
     } catch (error) {
       // Jangan log token atau header autentikasi.
-      debugPrint('Operasi push gagal: ${error.runtimeType}');
+      debugLog('Operasi push gagal: ${error.runtimeType}');
     }
   }
 

@@ -23,7 +23,10 @@ class TokenStore {
     return _storage.read(key: _refreshKey);
   }
 
-  Future<void> clear() {
-    return _storage.deleteAll();
+  Future<void> clear() async {
+    // Hapus hanya kunci sesi; aset lain (mis. ai_api_key) tidak boleh ikut
+    // terhapus oleh logout.
+    await _storage.delete(key: _accessKey);
+    await _storage.delete(key: _refreshKey);
   }
 }

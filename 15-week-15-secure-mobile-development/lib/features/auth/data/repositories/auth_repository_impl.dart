@@ -1,5 +1,17 @@
+import 'dart:math';
+
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
+
+/// Token buram (opaque) acak: tidak memuat email dan tidak dapat ditebak
+/// dari identitas pengguna. Backend nyata akan menggantinya dengan token
+/// yang diterbitkan server.
+String _opaqueToken() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+
+  return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
 
 class AuthRepositoryImpl implements AuthRepository {
   @override
@@ -13,10 +25,7 @@ class AuthRepositoryImpl implements AuthRepository {
       throw Exception('Email atau kata sandi tidak valid');
     }
 
-    return AuthSession(
-      access: 'mock-access-for-$email',
-      refresh: 'mock-refresh-for-$email',
-    );
+    return AuthSession(access: _opaqueToken(), refresh: _opaqueToken());
   }
 
   @override
@@ -27,6 +36,6 @@ class AuthRepositoryImpl implements AuthRepository {
       throw Exception('Refresh token hilang');
     }
 
-    return 'mock-access-renewed-${DateTime.now().millisecondsSinceEpoch}';
+    return _opaqueToken();
   }
 }

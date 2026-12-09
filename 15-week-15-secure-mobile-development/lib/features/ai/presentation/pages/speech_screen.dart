@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../../ai/ai_failures.dart';
+import '../../../../core/file_cleanup.dart';
 import '../../../../routes.dart';
 import '../providers/ai_providers.dart';
 import '../widgets/ai_dialogs.dart';
@@ -138,6 +139,10 @@ class _SpeechScreenState extends ConsumerState<SpeechScreen> {
       }
 
       final bytes = await File(path).readAsBytes();
+
+      // Isi rekaman sudah berada di memori; berkas WAV tidak perlu disimpan.
+      await deleteFileQuietly(path);
+
       if (!mounted) {
         return;
       }

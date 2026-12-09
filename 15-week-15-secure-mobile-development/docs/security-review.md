@@ -54,7 +54,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Sedang — butuh pembongkaran APK atau `run-as` pada build debug, keduanya alat umum. |
 | Severity | Sedang × Tinggi = **Tinggi** |
 | Mitigasi | Hapus token tiruan dari jalur rilis: hasilkan token acak `Random.secure()` yang tidak memuat email, atau (untuk rilis nyata) ambil token dari backend. Tambahkan test yang menolak token berisi `@`. |
-| Status | Terbuka — dikerjakan Fase 4. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ### SEC-002 — Logout menghapus seluruh secure storage dan tidak mencabut sesi
 
@@ -66,7 +66,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Sedang — kondisi logout wajar terjadi; pencabutan tidak mungkin diuji karena tidak ada backend. |
 | Severity | **Tinggi** (aset A1 berisiko Tinggi; efek samping A2 terbukti) |
 | Mitigasi | Ganti `deleteAll()` dengan hapus per kunci (`access_token`, `refresh_token`), tambahkan `clearKey()` terpisah untuk AI, dan sediakan hook `POST /auth/logout` (atau catat batasan bila backend tidak ada) plus rotasi refresh saat 401. |
-| Status | Terbuka — dikerjakan Fase 4. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ### SEC-003 — Payload FCM dan route notifikasi ditulis ke log
 
@@ -78,7 +78,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Tinggi — `adb logcat` adalah alat standar; tidak butuh root pada perangkat ini. |
 | Severity | Tinggi × Sedang = **Tinggi** |
 | Mitigasi | Bungkus semua `debugPrint` data dinamis dengan `if (kDebugMode)`; ganti isi log menjadi metadata non-sensitif (mis. `messageId` pendek atau tipe event), pertahankan log error hanya berupa `runtimeType`. |
-| Status | Terbuka — dikerjakan Fase 4. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ### SEC-004 — Isi catatan tersimpan sebagai teks biasa dan ikut cakupan cadangan
 
@@ -90,7 +90,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Sedang — butuh build debug + `adb`, atau jalur cadangan. |
 | Severity | Sedang × Tinggi = **Tinggi** |
 | Mitigasi | Set `android:allowBackup="false"` + `dataExtractionRules`/`fullBackupContent` yang mengecualikan `notes.db` pada perangkat yang mendukung, dan dokumentasikan keputusan enkripsi SQLite (mis. SQLCipher) sebagai langkah lanjutan bila data dianggap Terbatas. |
-| Status | Terbuka — dikerjakan Fase 4. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ### SEC-005 — Build release tanpa obfuscation
 
@@ -102,7 +102,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Sedang — pembongkaran APK publik dengan `unzip`/`grep`. |
 | Severity | **Sedang** |
 | Mitigasi | Tambahkan `--obfuscate --split-debug-info=build/debug-info` pada kedua workflow dan simpan berkas simbol sebagai artefak CI (bukan di repo); aktifkan `isMinifyEnabled`/`shrinkResources` untuk release bila tidak mengganggu Firebase. |
-| Status | Terbuka — dikerjakan Fase 4–5. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ### SEC-006 — Konfigurasi Firebase ter-commit dan efek samping dependensi
 
@@ -114,7 +114,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Sedang — info tersedia bagi siapa pun yang membaca repo. |
 | Severity | **Sedang** |
 | Mitigasi | Rotasi atau batasi API key Firebase dan hapus file dari riwayat (atau tandai sebagai konfigurasi contoh), dokumentasikan izin yang tidak dapat dihindari dari SDK, dan tambahkan `flutter pub outdated` (non-blocking) ke CI. |
-| Status | Terbuka — dikerjakan Fase 4/6. |
+| Status | Terbuka — belum termasuk perbaikan Fase 4; keputusan ada di `risk-register.md`. |
 
 ### SEC-007 — Rekaman suara tertinggal di direktori cache
 
@@ -126,7 +126,7 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
 | Kemungkinan | Rendah — butuh akses sandbox/cadangan. |
 | Severity | **Sedang** |
 | Mitigasi | Hapus berkas di blok `finally` setelah byte dibaca (atau setelah transkripsi selesai), dan tambahkan test yang memverifikasi tidak ada `ai_speech_*.wav` tersisa. |
-| Status | Terbuka — dikerjakan Fase 4. |
+| Status | Diperbaiki — lihat bagian 6. |
 
 ## 4. Kontrol yang terbukti bekerja (jangan dirusak saat perbaikan)
 
@@ -160,3 +160,40 @@ ulangnya dicatat di Fase 4–5 dan `risk-register.md`.
   catatan `UjiKeamananW15`) adalah data palsu; tidak ada data pribadi asli,
   token asli, atau kunci API asli yang masuk ke dokumen, log, atau tangkapan
   layar.
+
+## 6. Perbaikan Fase 4 dan bukti setelah
+
+Perbaikan dikerjakan pada 9 Desember 2026 setelah bukti "sebelum" di bagian 3
+diambil. Semua test dijalankan pada folder ini.
+
+Ringkasan pemeriksaan akhir:
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `dart format --output=none --set-exit-if-changed .` | lulus |
+| `flutter analyze --fatal-infos` | 0 issue |
+| `flutter test` | **77 test lulus** (67 baseline + 10 test baru) |
+| `flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info` | lulus, APK 18,4 MB, simbol `build/debug-info/app.android-arm64.symbols` |
+| `aapt2 dump xmltree` APK release | `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules=@xml/data_extraction_rules` |
+
+| ID | Perbaikan | Test baru | Bukti setelah |
+| --- | --- | --- | --- |
+| SEC-001 | `AuthRepositoryImpl` memakai `_opaqueToken()` (`Random.secure()`, 32 byte → 64 heksadesimal); email tidak lagi masuk ke token | `test/auth_token_security_test.dart` (3 test: pola opaque, tanpa `@`, dua login berbeda, refresh bukan pola lama) | `grep -a -c "mock-access-for" libapp.so` pada APK release **= 0** (sebelum: 1) |
+| SEC-002 | `TokenStore.clear()` menghapus hanya `access_token` dan `refresh_token`, bukan `deleteAll()` | `test/token_store_clear_test.dart` (kunci `ai_api_key` tetap ada) | Logout pada perangkat: `FlutterSecureStorage.xml` hanya menyisakan `ai_api_key`; setelah login ulang halaman Pengaturan AI masih menampilkan `Kunci tersimpan: ••••1234` ([`screenshots/06-ai-key-survives-logout.png`](../screenshots/06-ai-key-survives-logout.png)) |
+| SEC-003 | `lib/core/safe_logging.dart`: `debugLog()` hanya menulis saat `kDebugMode`; payload FCM dicatat sebagai `payload_fields=<jumlah>` lewat `describeFcmPayload()`, route log memakai `uri.path` yang sudah divalidasi, payload klik hanya `runtimeType` | `test/safe_logging_test.dart` (nilai payload tidak pernah muncul di string log) | Tidak ada lagi interpolasi `message.data`/payload mentah di kode; verifikasi logcat build release diulang pada Fase 5 |
+| SEC-004 | `AndroidManifest.xml`: `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules=@xml/data_extraction_rules`; berkas aturan mengecualikan `database`, `sharedpref`, `file`, `external` dari cloud backup dan device transfer | `test/android_manifest_security_test.dart` | Atribut terverifikasi pada APK hasil build (tabel di atas) dan pada APK debug terpasang |
+| SEC-005 | Workflow baru `.github/workflows/week15-secure-ci.yml` membangun dengan `--obfuscate --split-debug-info=build/debug-info` dan mengunggah simbol sebagai artefak `week15-debug-symbols` | `test/android_manifest_security_test.dart` (grep workflow) | `grep -a -c "NotesPage" libapp.so` pada APK release **= 0** (sebelum: 1); simbol hanya ada di `build/debug-info/` |
+| SEC-007 | `lib/core/file_cleanup.dart` (`deleteFileQuietly`) dipanggil tepat setelah byte WAV dibaca di `_stop()` | `test/file_cleanup_test.dart` (berkas terhapus; path kosong/hilang tidak melempar error) | Rekam 2 detik lalu berhenti: `run-as ... ls cache` kosong setelah dua siklus rekam; berkas lama sebelum perbaikan (332.204 dan 64.044 byte) dihapus manual sebelum uji ulang |
+
+Catatan jujur:
+
+- Perbaikan SEC-003 membuat **nilai** payload tidak pernah diformat ke log;
+  label seperti `Data FCM: ` masih ada di tabel string biner, tetapi tidak
+  ada jalur yang menulisnya pada build release karena badan `debugLog()`
+  dijaga `kDebugMode`. Pembuktian runtime pada APK release dilakukan di Fase 5.
+- SEC-002 belum menambahkan pencabutan sesi ke server karena tidak ada backend
+  (`AuthRepositoryImpl` tiruan); yang diperbaiki adalah kebocoran efek samping
+  logout ke kunci AI dan penguncian cakupan hapus.
+- SEC-006 (API key Firebase dan izin ads) sengaja tidak diubah pada Fase 4;
+  tindak lanjutnya membutuhkan akses ke konsol Firebase/Play, bukan perubahan
+  kode, dan diputuskan di `risk-register.md`.
