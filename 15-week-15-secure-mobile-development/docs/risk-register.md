@@ -11,7 +11,7 @@ Ringkasan keputusan:
 | Status | Jumlah | ID |
 | --- | --- | --- |
 | Temuan ditutup, sisa risiko rendah | 3 | R-04, R-05, R-07 |
-| Diterima untuk lingkup praktikum (sisa sedang) | 5 | R-01, R-02, R-03, R-06, R-08 |
+| Diterima untuk lingkup praktikum | 5 | R-01, R-02, R-03, R-06, R-08 |
 | Diterima dengan syarat sebelum produksi | 1 | R-09 |
 
 ## 1. Risiko sisa dan keputusan
